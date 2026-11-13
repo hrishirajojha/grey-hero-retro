@@ -104,9 +104,9 @@ export class End extends Phaser.Scene {
     const newBest = state.fullRun && !this.debug && saveBestTime(state.runTime);
     const best = getBestTime();
     txt(this, 22, 200, 'RUN TIME', 8, C.black, s);
-    txt(this, 22, 212, fmtTime(state.runTime), 10, C.red, s);
+    txt(this, 22, 212, fmtTime(state.runTime), 8, C.marigold, { backgroundColor: C.black, padding: { x: 3, y: 2 } });
     txt(this, 22, 232, newBest ? 'NEW BEST TIME!' : 'BEST TIME', 8, newBest ? C.red : C.black, s);
-    txt(this, 22, 244, best ? fmtTime(best) : '--:--.--', 8, C.red, s);
+    txt(this, 22, 244, best ? fmtTime(best) : '--:--.--', 8, C.marigold, { backgroundColor: C.black, padding: { x: 3, y: 2 } });
     this.m = menu(this, [{ label: 'PLAY AGAIN', cb: () => { newGame(true); this.scene.start('Story', { i: 0 }); } }, { label: 'SHARE SCORE', cb: () => this.share() }, { label: 'SAVE POSTER', cb: () => this.poster() }], 458, 126, 20, 1);
     this.m.texts.forEach((t) => t.setBackgroundColor(C.black));
     txt(this, 240, 264, 'Made with Emergent', 8, C.black, { stroke: C.paper, strokeThickness: 2 }).setOrigin(0.5);
@@ -155,8 +155,8 @@ export class HUD extends Phaser.Scene {
     this.pauseLayer = this.add.container(0, 0).setVisible(false).setDepth(10);
     const dim = this.add.rectangle(0, 0, 480, 270, 0x16110f, 0.75).setOrigin(0).setInteractive();
     dim.on('pointerup', () => { if (this.auto) this.resume(); });
-    this.tapTxt = txt(this, 240, 130, 'TAP TO RESUME', 8, C.marigold).setOrigin(0.5);
-    this.pauseLayer.add([dim, title(this, 240, 96, 'PAUSED', 36, C.paper, C.red), this.tapTxt]);
+    this.tapTxt = txt(this, 240, 118, 'TAP TO RESUME', 8, C.marigold).setOrigin(0.5);
+    this.pauseLayer.add([dim, title(this, 240, 84, 'PAUSED', 36, C.paper, C.red), this.tapTxt]);
   }
   setPaused(p, auto = false) {
     this.paused = p; this.auto = p && auto; this.pauseLayer.setVisible(p); this.edges = new Edges();

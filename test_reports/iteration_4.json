@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test of the Level 3 Mill camera fix and the mobile polish pass, using Playwright touch contexts at 844x390, 915x412 and 667x375, portrait 390x844 and desktop 1920x1080. Every requested check passed and no page errors were seen in any run. Mill top: scrollY settles at 2, the exit (y 40-88) sits fully below the 16px HUD and the top girder (y 88) shows at all 3 sizes. Look-ahead: the hero's screen y is 183 at 3 mid-level heights. Canvas is 16:9, centred and inside the viewport (844: left 75, 693x390; 915: left 91, 732x412; 667: 667x375). Touch controls: dpad bottom-left (120-124px), JUMP 76px, FIRE 96px, all bottom-right with 18px margins, opacity 0.35 at rest and 0.6 while pressed. Multi-touch with dpad right + FIRE + JUMP at once moved the hero (x 60->166), fired 4 bubbles and jumped (vy -292). Menu taps work: Title PLAY (y174) and HOW TO PLAY (y208), pause RESUME (142) and QUIT TO TITLE (176), GameOver RETRY (220) and TITLE (254). The HUD pause tap pauses the Level. Auto-pause via visibilitychange shows TAP TO RESUME, and tapping anywhere resumes. The FULLSCREEN button shows only on the Title; real fullscreen works in Chromium; with the Fullscreen API removed the fullscreen-ios-hint appears, and both go away after leaving the title. The portrait rotate overlay shows and clears after rotating to landscape, and the canvas refits on viewport resize. Desktop: zoom 4 (1920x1080 canvas), no touch controls, keyboard move/fire/Enter pause/menu quit work, and a mouse click on PLAY works.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "HUD auto-pause overlay (touch)", "issues": ["'TAP TO RESUME' (y130) sits right on top of the '> RESUME' item, which moved up to y142 because of touch spacing. Lines look cramped: move tapTxt up (~y118) or the menu down."]},
+      {"screen": "Gameplay 667x375", "issues": ["Canvas fills the full width (no side bars), so the dpad, RIGHTY SWAP, JUMP and FIRE sit over the play area. This is expected on narrow phones; just noting it."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: give the TAP TO RESUME text more space from the RESUME menu item on touch",
+    "Optional: Level.updateCamera lerp + Math.round stalls up to ~4px from the target (Mill top settles at scrollY 2, not 0). Snap when |target - scrollY| < 4, or keep a float scroll and round only for rendering",
+    "Optional: game.cleanup() does not remove the visualViewport resize, fullscreenchange and visibilitychange listeners (leak on unmount/HMR)"
+  ],
+  "critical_code_review_comments": [
+    "index.js cleanup misses removeEventListener for visualViewport 'resize', document 'fullscreenchange' and 'visibilitychange'",
+    "Level.updateCamera: rounding scrollY after each lerp step stops convergence within ~0.5/(dt*6) px. Harmless at the top (exit still clears the HUD by 22px), but the camera never fully settles",
+    "Auto-pause overlay: the pause menu is also shown, so a tap on QUIT TO TITLE quits instead of resuming. Fine, but 'tap anywhere resumes' is not strictly true there"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use browser.new_context(viewport, has_touch=True, is_mobile=True) from page.context.browser. Tap the canvas with p.touchscreen.tap at canvasRect.left + x*rect.width/480. Multi-touch: dispatch PointerEvent(pointerType touch, distinct pointerId) on touch-dpad, touch-fire-button and touch-jump-button. Touch menu y positions: Title PLAY 174 / HOW TO 208; pause RESUME 142 / QUIT 176; GameOver 220 / 254. To simulate iOS fullscreen, use add_init_script to undefine Element.prototype.requestFullscreen and make fullscreenEnabled false. Mill: L.topY 88, exit y 40, L.height 1266."
+}

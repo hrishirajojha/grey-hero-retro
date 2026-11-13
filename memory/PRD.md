@@ -1,0 +1,25 @@
+# DHISHKYAON! — PRD
+
+## Original problem statement
+Polished browser game "DHISHKYAON!": a Contra-style side-scrolling run-and-gun in 16-bit pixel art styled like a 1970s Bollywood poster. An older, grey-bearded legend in a three-piece suit takes on a Bombay smuggling gang. Shots are comic word bubbles. Runs on desktop (keyboard) and mobile (touch) at 60fps. Full spec: hero sprite processing and atlas, 4 levels (Dock 7, Local Train with the Gold Tanker mid-boss, Textile Mill vertical climb, Mirror Den with Seth Kaalidas), energy meter, pickups, story cards, HUD, title/how-to/game over/end screens, Web Audio chiptune and SFX.
+
+User choices: share link = window.location.origin + ?utm_source=share&utm_medium=score. Extra-forgiving final boss: he keeps his damage when you lose a life; a game over continues from the start of the current phase with 3 lives. Landscape-only on phones (rotate screen). Hidden level select (type DHISH or tap the title 5x). Hitboxes about 70% of the sprite. Sprite preview. Lightweight assets. Attract mode after 15s idle.
+
+## Architecture
+- React shell (App.js): Phaser canvas, DOM touch controls (D-pad, JUMP, FIRE), rotate overlay
+- Phaser 3 game in /frontend/src/game: config, input, audio (Web Audio synth), art (procedural pixel art), physics, hero, enemies, bosses, levels, scenes (Boot/Preview, Title, HowTo, Story/Clear/GameOver/End/HUD, Level)
+- Assets: /public/assets/hero_atlas.png+json (processed by /app/scripts/process_sprites.py), boss.png (AI-generated, processed by scripts/boss.py)
+- Icons: /app/scripts/make_icons.py → favicon.ico/16/32, apple-touch-icon, icon-192/512, manifest.json
+- No backend usage. Debug API: window.__DHISH (go(level, startAt), state, scene())
+
+## Implemented
+- 2026-06: Full MVP: all 4 levels, both bosses, energy, pickups, power-ups, story/clear/game-over/end cards, share, high score, attract demo, level select, sprite preview, touch controls, rotate overlay
+- 2026-06: Testing agent fixed scene-reuse flag bugs (Story/Title), a crash in the boss continue, and stale per-level state
+- 2026-06: Desktop controls remapped: A/D move, W jump (climbs ladders), S crouch/climb down, J/Space fire, hold K aim up (K+A/D diagonal), Enter pause, M mute. Arrow keys also work. Menus use W/Up and S/Down
+- 2026-06: HOW TO PLAY redesigned into 2 pages (keycaps → mini hero sprite → label; pickups 2x2 and tips; touch version shows the on-screen buttons)
+- 2026-06: Favicon and app icons + manifest; page title and theme-color set
+- The END CARD debug entry no longer saves a fake high score. Touch pointer capture is now error-safe
+
+## Backlog
+- P1: Real-device mobile playtest for touch feel and controls overlapping the hero
+- P2: Online leaderboard; extra difficulty modes; more goon variety

@@ -1,0 +1,45 @@
+{
+  "summary": "Frontend-only test of the DHISHKYAON! Phaser game, driven through window.__DHISH and keyboard/touch input in Playwright (desktop 1920x1080, mobile landscape 844x390 with hasTouch, mobile portrait 390x844). I found 2 critical bugs: one froze the game at the second story card, the other crashed the boss continue. I fixed both, plus 2 related scene-reset bugs. After the fixes, every feature in the request passed: title, story typewriter, level/HUD, move/jump/fire/crouch, pause+resume (works, including a second pause/resume), energy drain (1 bar per ~4s; 0 costs a life), game over + RETRY, hidden level select (DHISH and 5 logo taps), Gold Tanker (hp 30 -> 0 -> Clear -> Story -> Level 3), mirror boss (fake mirror does no damage, mirrors break at 15/10/5, End scene appears), forgiving boss (hp kept after death; game over at hp 12 -> RETRY at 15 with 3 lives), End card (PLAY AGAIN, SHARE SCORE copies the correct text, toast shows, high score saved), HOW TO PLAY, attract mode, touch controls, rotate overlay, mill ladders, and sprite preview (15 sprites). No console errors during normal play.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Story scene (Cards.js)", "issue": "FIXED. Phaser reuses the same scene instance, and this.leaving was never reset in create(). After the first story card, every later Story scene ignored input and auto-advance, so the game froze after Level 1 clear and after PLAY AGAIN.", "selector": "Story.advance", "priority": "CRITICAL"},
+      {"component": "Title scene (Title.js)", "issue": "FIXED. this.leaving and this.sel were not reset in create(). After returning to Title (quit, game over -> TITLE, or after using level select): PLAY did nothing, Enter started the old level-select item instead of PLAY, DHISH no longer opened the level select, and attract mode never started.", "selector": "Title.play / Title.update", "priority": "CRITICAL"},
+      {"component": "makeSeth (bosses.js)", "issue": "FIXED. When bossPhaseHP <= 15 (the forgiving-boss continue), shatter(true) ran before `const intact` was declared. This threw 'Cannot access intact before initialization' and the Level scene crashed (seth = null). Moved the shatter loop after intact is defined.", "selector": "makeSeth", "priority": "CRITICAL"},
+      {"component": "Level.create (Level.js)", "issue": "FIXED (minor). duckTxt, truckVada, vadaT and lastCam carried over across restarts: the DUCK! text pointed to a destroyed object, the vada pav at the truck did not spawn again after a retry, and the den vada timer carried over.", "selector": "Level.create Object.assign", "priority": "MEDIUM"},
+      {"component": "Touch Btn/DPad (App.js)", "issue": "Not fixed. setPointerCapture() is called before setTouch(). If it throws ('No active pointer with the given id'), the input is lost and a runtime error overlay appears. I could reproduce this only with synthetic pointer events; real touches worked. Wrap the call in try/catch and call setTouch first.", "selector": "[data-testid=touch-fire-button], [data-testid=touch-jump-button], [data-testid=touch-dpad]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Level select > END CARD", "issue": "This debug entry sets score to 12345, and End.create calls saveHi, so the debug shortcut writes 12345 as the player's real high score in localStorage 'dhishkyaon_hi'.", "affected_selectors": ["Title LEVEL SELECT 'END CARD'"]}
+    ],
+    "design_issues": [
+      {"screen": "Mobile landscape gameplay (844x390)", "issues": ["The D-pad (150px circle at the bottom left) overlaps the game canvas exactly where the hero stands and spawns, so the hero is partly hidden behind the semi-transparent D-pad. There are about 75px of empty letterbox on each side that could hold the controls, or the zoom could be reduced.", "The HUD pause and mute icons are very small touch targets (about 32x26 CSS px at zoom 1.44), below the recommended 44px."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Review my fixes in Cards.js (Story.create resets leaving), Title.js (create resets leaving and sel), bosses.js (intact defined before the shatter loop), and Level.js (per-level transient fields reset in create).",
+    "General rule: every Phaser scene must reset all instance flags in create()/init(), because scene instances are reused.",
+    "Stop the level-select END CARD debug entry from saving its fake 12345 score as the high score (skip saveHi for that debug path).",
+    "Wrap setPointerCapture in try/catch in Btn and DPad, and call setTouch before it.",
+    "Optional: move the touch D-pad/buttons into the letterbox area, and enlarge the HUD pause/mute touch targets."
+  ],
+  "critical_code_review_comments": [
+    "Phaser scene reuse: any `this.x` flag set at runtime and checked with an early return (leaving, sel, duckTxt, truckVada) must be re-initialised in create().",
+    "makeSeth relied on a temporal-dead-zone ordering of `const intact`. The bug only appears on the continue path, so a normal playthrough never hits it.",
+    "GameOver RETRY from the Gold Tanker restarts the train level from the beginning, not at the boss (the startAt is not kept). This matches 'restarts current level', but consider keeping startAt for the mid-boss.",
+    "state.bossHP is defined in config but unused."
+  ],
+  "updated_files": [
+    "/app/frontend/src/game/scenes/Cards.js",
+    "/app/frontend/src/game/scenes/Title.js",
+    "/app/frontend/src/game/bosses.js",
+    "/app/frontend/src/game/scenes/Level.js"
+  ],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "Before fixes ~80% (Story progression, re-PLAY from Title and boss continue were broken). After fixes 100% of the requested flows passed."},
+  "seed_data_creation": "none. Note: localStorage 'dhishkyaon_hi' in the test browser was set by the tests (7040 and 12345).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Everything is canvas-based. Drive tests with window.__DHISH (go(level, startAt), scene(), state) and the Level scene's hero, seth, boss, energy and bubbles. Gold Tanker: go(1,'boss') and hold ArrowRight for about 1.8s so the camera reaches bossX and the truck spawns; then ArrowDown+J. Mirror boss: each tick, set hero.x = seth.mirrors[seth.real].x and hold ArrowUp+J. Mill: the floor has no ladder; the first ladder is x=170 from y 2114 to 2056. Mobile touch must use real touches through CDP Input.dispatchTouchEvent, because synthetic pointer events make setPointerCapture throw. Screenshots from new contexts need a .jpg extension when using quality.",
+  "rca of the issue": "Story freeze and broken re-PLAY: Phaser.Scene instances are singletons that are reused on every scene.start(), and create() did not clear flags set on the previous run (leaving, sel). Repro: PLAY -> story -> level -> pause -> QUIT TO TITLE -> Enter (nothing happens); or clear Level 1 -> REEL 2 card cannot be advanced. Mitigation: reset the flags in create() (applied). Boss continue crash: makeSeth called shatter() -> intact() before `const intact` was initialised (TDZ). Repro: in the den, lives=1, die at hp 12 -> RETRY -> TypeError. Mitigation: reorder the declarations (applied)."
+}

@@ -24,6 +24,7 @@ export default class Level extends Phaser.Scene {
       enemies: [], bubbles: [], eshots: [], pickups: [], fx: [], says: [], warns: [], energy: 10, drainT: 4, power: null, powerT: 0,
       ambT: 2, cleared: false, boss: null, truck: null, seth: null, rightWall: null, sparkleT: 0, golds: 0, shouted: false,
       wireT: 4, wire: null, wireWarn: 0, aiJumpT: 0, aiPrev: false, time0: 0, shakeT: 0,
+      duckTxt: null, vadaT: undefined, truckVada: false, lastCam: 0,
     });
     this.edges = new Edges();
     this.cameras.main.setBounds(0, 0, L.width, L.height).setRoundPixels(true);

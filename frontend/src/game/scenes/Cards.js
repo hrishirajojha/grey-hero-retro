@@ -16,7 +16,7 @@ export class Story extends Phaser.Scene {
     this.edges = new Edges();
     this.add.rectangle(0, 0, 480, 270, 0x16110f).setOrigin(0);
     this.add.image(0, 0, 'grain').setOrigin(0).setAlpha(0.7);
-    this.full = STORY[this.i]; this.n = 0; this.acc = 0; this.doneT = 0;
+    this.full = STORY[this.i]; this.n = 0; this.acc = 0; this.doneT = 0; this.leaving = false;
     this.t = txt(this, 240, 128, '', 8, C.paper, { align: 'center', lineSpacing: 6, wordWrap: { width: 420 } }).setOrigin(0.5);
     txt(this, 240, 40, ['PROLOGUE', 'REEL 2', 'REEL 3', 'FINAL REEL'][this.i], 8, C.red).setOrigin(0.5);
     hint(this);
@@ -80,15 +80,16 @@ export class GameOver extends Phaser.Scene {
   }
   update() {
     const E = this.edges.poll();
-    if (E.up) this.m.move(-1); if (E.down) this.m.move(1);
-    if (E.start || E.fire || E.jump) this.m.choose();
+    if (E.mup) this.m.move(-1); if (E.down) this.m.move(1);
+    if (E.start || E.fire) this.m.choose();
   }
 }
 
 export class End extends Phaser.Scene {
   constructor() { super('End'); }
+  init(d) { this.debug = !!(d && d.debug); }
   create() {
-    this.edges = new Edges(); saveHi(state.score);
+    this.edges = new Edges(); if (!this.debug) saveHi(state.score);
     this.add.image(0, 0, 'sunburst').setOrigin(0);
     this.add.image(0, 0, 'grain').setOrigin(0).setAlpha(0.45);
     const hero = this.add.image(240, 254, 'hero', 'hero_front_point_big').setOrigin(0.5, 1).setScale(0.9);
@@ -118,8 +119,8 @@ export class End extends Phaser.Scene {
   showToast(s) { this.toast.setText(s).setVisible(true); this.time.delayedCall(1600, () => this.toast.setVisible(false)); }
   update() {
     const E = this.edges.poll();
-    if (E.up) this.m.move(-1); if (E.down) this.m.move(1);
-    if (E.start || E.fire || E.jump) this.m.choose();
+    if (E.mup) this.m.move(-1); if (E.down) this.m.move(1);
+    if (E.start || E.fire) this.m.choose();
   }
 }
 
@@ -155,8 +156,8 @@ export class HUD extends Phaser.Scene {
   update() {
     const E = this.edges.poll();
     if (this.paused) {
-      if (E.up) this.pm.move(-1); if (E.down) this.pm.move(1);
-      if (E.start) this.resume(); else if (E.fire || E.jump) this.pm.choose();
+      if (E.mup) this.pm.move(-1); if (E.down) this.pm.move(1);
+      if (E.start) this.resume(); else if (E.fire) this.pm.choose();
       return;
     }
     const lv = this.scene.get('Level'); if (!lv || !lv.hero) return;

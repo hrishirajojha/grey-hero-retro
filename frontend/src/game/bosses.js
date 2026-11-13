@@ -82,10 +82,10 @@ export function makeSeth(s) {
     const img = s.add.sprite(x, MTOP + 118, 'boss', 0).setOrigin(0.5, 1).setDepth(6);
     B.mirrors.push({ i, x, frame, img, broken: false });
   });
-  const broken = (startHP <= 15) + (startHP <= 10) + (startHP <= 5);
-  for (let k = 0; k < broken; k += 1) shatter(true);
   s.boss = { name: 'SETH KAALIDAS', get hp() { return B.hp; }, max: MAX };
   const intact = () => B.mirrors.filter((m) => !m.broken);
+  const broken = (startHP <= 15) + (startHP <= 10) + (startHP <= 5);
+  for (let k = 0; k < broken; k += 1) shatter(true);
   B.real = intact()[1 % intact().length].i;
 
   function shatter(silent) {

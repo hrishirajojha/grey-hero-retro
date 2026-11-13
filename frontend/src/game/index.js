@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Boot, Preview } from './scenes/Boot';
-import { Title, HowTo } from './scenes/Title';
+import { Title } from './scenes/Title';
+import { HowTo } from './scenes/HowTo';
 import { Story, Clear, GameOver, End, HUD } from './scenes/Cards';
 import Level from './scenes/Level';
 import { W, H, state, newGame } from './config';

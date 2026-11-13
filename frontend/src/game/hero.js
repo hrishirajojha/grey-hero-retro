@@ -44,7 +44,7 @@ export class Hero {
 
     const crouch = I.down && this.onGround;
     this.h = crouch ? 22 : 44;
-    const aimLock = I.fire && I.up && this.onGround;
+    const aimLock = I.up && this.onGround;
     let dir = 0;
     if (I.left) dir -= 1;
     if (I.right) dir += 1;
@@ -53,7 +53,7 @@ export class Hero {
 
     // ladders
     const lad = this.ladderAt();
-    if (lad && ((I.up && !I.fire && this.y > lad.top + 2) || (I.down && this.onGround && Math.abs(this.y - lad.top) < 3))) {
+    if (lad && ((I.climb && this.y > lad.top + 2) || (I.down && this.onGround && Math.abs(this.y - lad.top) < 3))) {
       this.state = 'climb'; this.ladder = lad; this.x = lad.x; this.vx = 0; this.vy = 0;
       if (I.down) this.y += 3;
       return this.updateClimb(dt, I, E);
@@ -113,7 +113,7 @@ export class Hero {
     if (!this.onGround) {
       if (this.vy < -60) this.play('rise', 'jump_01_rise'); else if (this.vy < 60) this.play('tuck', 'jump_02_tuck'); else this.play('fall', 'jump_03_fall');
     } else if (crouch) this.play(shooting ? 'cshoot' : 'crouch', shooting ? 'crouch_shoot' : 'crouch');
-    else if (I.fire && I.up) this.play(I.left || I.right ? 'diag' : 'up', I.left || I.right ? 'shoot_diag' : 'shoot_up');
+    else if (I.up) this.play(I.left || I.right ? 'diag' : 'up', I.left || I.right ? 'shoot_diag' : 'shoot_up');
     else if (this.vx !== 0) { if (shooting) this.play('runshoot', 'h_runshoot', true); else this.play('run', 'h_run', true); }
     else if (this.punchT > 0.074) this.play('windup', 'shoot_01_windup');
     else if (this.punchT > 0 || shooting) this.play('punch', 'shoot_02_punch');
@@ -122,8 +122,7 @@ export class Hero {
 
   updateClimb(dt, I, E) {
     const l = this.ladder; this.h = 44;
-    if (E.jump && !I.up) { this.state = 'normal'; this.vy = -240; this.ladder = null; return this.sync(); }
-    const v = I.up ? -CLIMB : I.down ? CLIMB : 0;
+    const v = I.climb ? -CLIMB : I.down ? CLIMB : 0;
     this.y += v * dt; this.x = l.x; this.vx = 0; this.vy = 0;
     if (I.left) this.facing = -1; if (I.right) this.facing = 1;
     if (this.y <= l.top) { this.y = l.top; this.state = 'normal'; this.onGround = true; this.ladder = null; }

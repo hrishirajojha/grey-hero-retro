@@ -27,7 +27,7 @@ function DPad() {
     const s = Math.round(((a + 360) % 360) / 45) % 8;
     set([3, 4, 5].includes(s), [7, 0, 1].includes(s), [5, 6, 7].includes(s), [1, 2, 3].includes(s));
   };
-  const down = (e) => { e.preventDefault(); ref.current.setPointerCapture(e.pointerId); handle(e); };
+  const down = (e) => { e.preventDefault(); handle(e); try { ref.current.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } };
   const up = (e) => { e.preventDefault(); set(false, false, false, false); };
   return (
     <div ref={ref} className="dpad" data-testid="touch-dpad" onPointerDown={down} onPointerMove={(e) => e.buttons && handle(e)} onPointerUp={up} onPointerCancel={up}>
@@ -38,7 +38,7 @@ function DPad() {
 
 function Btn({ name, label, className }) {
   const [on, setOn] = useState(false);
-  const press = (v) => (e) => { e.preventDefault(); if (v) e.currentTarget.setPointerCapture(e.pointerId); setOn(v); setTouch(name, v); };
+  const press = (v) => (e) => { e.preventDefault(); setOn(v); setTouch(name, v); if (v) { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } } };
   return (
     <button type="button" className={`tbtn ${className} ${on ? 'on' : ''}`} data-testid={`touch-${name}-button`}
       onPointerDown={press(true)} onPointerUp={press(false)} onPointerCancel={press(false)} onContextMenu={(e) => e.preventDefault()}>{label}</button>

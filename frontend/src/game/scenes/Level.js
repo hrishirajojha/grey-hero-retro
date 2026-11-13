@@ -7,7 +7,7 @@ import { makeGoon, makeCrateGoon, enemyBox } from '../enemies';
 import { makeTruck, makeSeth } from '../bosses';
 import { box, overlap, groundBelow, pointInSolid, moveBody } from '../physics';
 import { Edges, snapshot } from '../input';
-import { sfx, playMusic, stopMusic, toggleMute, voiceBusy, playVoice, stopVoice, BARK_SAAT } from '../audio';
+import { sfx, playMusic, stopMusic, toggleMute, voiceBusy, playVoice, stopVoice, BARK_SAAT, BARK_AAG } from '../audio';
 import { pickLine } from '../chatter';
 
 const KHEER_LINES = ['Kheer! Ab energy full.', 'Meetha khao, gunde bhagao.', 'Isse kehte hain dessert.'];
@@ -55,14 +55,26 @@ export default class Level extends Phaser.Scene {
   }
 
   // Hero barks: max one per 5s, never during dialogues, boss taunts or another voice
-  bark(kind) {
+  // kinds: list of candidates in priority order; the voice bark played last time is skipped
+  bark(...kinds) {
     if (this.demo || this.cleared || this.frozen || voiceBusy() || !this.hero.alive) return false;
     if (this.time0 - (this.lastBark ?? -99) < 5 || this.says.some((s) => s.taunt || s.kheer || s.bark)) return false;
+    const kind = kinds.find((k) => k !== this.lastVoiceBark);
+    if (!kind) return false;
     this.lastBark = this.time0;
-    const text = { saat: 'SAAT CRORE!', combo: 'Computer ji, lock kiya jaaye!', power: 'Computer ji, lock kiya jaaye!', start: 'Deviyon aur sajjanon…' }[kind];
-    this.say(0, 0, text, kind === 'saat' ? 3.6 : 2.2, C.paper, false, this.hero).bark = true;
-    if (kind === 'saat') playVoice(BARK_SAAT, 0.4);
-    return true;
+    this.say(0, 0, { saat: 'SAAT CRORE!', aag: 'AAG!', start: 'Deviyon aur sajjanon…' }[kind], 1.2, C.paper, false, this.hero).bark = true;
+    if (kind === 'saat' || kind === 'aag') { this.lastVoiceBark = kind; playVoice(kind === 'saat' ? BARK_SAAT : BARK_AAG, 0.4); }
+    return kind;
+  }
+
+  // 0.5s burst of pixel flames around the hero
+  flames() {
+    [0, 100, 200, 300, 400].forEach((d) => this.time.delayedCall(d, () => {
+      const h = this.hero;
+      const n = this.fx.length;
+      [N.red, N.marigold, 0xffe066].forEach((c) => this.particles(h.x + (Math.random() - 0.5) * 24, h.y - 10 - Math.random() * 30, c, 2, 60, 'px', -160));
+      this.fx.slice(n).forEach((f) => f.spr.setScale(2 + Math.floor(Math.random() * 2)));
+    }));
   }
 
   endBarks() { this.says.forEach((s) => { if (s.bark) s.life = 0; }); }
@@ -207,7 +219,9 @@ export default class Level extends Phaser.Scene {
     if (e.dead) return;
     e.dead = true; state.score += 50;
     this.kills = (this.kills || []).filter((t) => this.time0 - t < 2); this.kills.push(this.time0);
-    if (this.kills.length >= 3) { this.kills = []; this.bark('combo'); } else if (e.type === 'goon' && Math.random() < 0.25) this.bark('saat');
+    const combo = this.kills.length >= 3; if (combo) this.kills = [];
+    const opts = []; if (combo) opts.push('aag'); if (e.type === 'goon' && Math.random() < 0.25) opts.push('saat');
+    if (opts.length && this.bark(...opts) === 'aag' && combo) this.flames();
     this.chatter.speak(e, 'defeat');
     this.particles(e.x, e.y - 20, 0xffffff, 6, 120);
     this.dropGold(e.x, e.y - 24);
@@ -529,10 +543,10 @@ export default class Level extends Phaser.Scene {
       this.energy = Math.min(10, this.energy + 4); sfx.kheer(); fx('ENERGY +4', C.paper);
       if (!this.demo && !this.says.some((s) => s.kheer)) { this.lastKheer = pickLine(KHEER_LINES, this.lastKheer); this.say(0, 0, this.lastKheer, 1.8, C.paper, false, this.hero).kheer = true; }
     }
-    if (p.type === 'chai') { this.power = 'spread'; this.powerT = 15; this.sparkleT = 0.3; sfx.kettle(); fx('DHISHKYAON!', C.rani); this.bark('power'); }
+    if (p.type === 'chai') { this.power = 'spread'; this.powerT = 15; this.sparkleT = 0.3; sfx.kettle(); fx('DHISHKYAON!', C.rani); this.bark('aag'); }
     if (p.type === 'reel') {
       if (this.power) { state.lives += 1; fx('1UP!', C.marigold); } else fx('THAAIN!', C.lteal);
-      this.power = 'pierce'; this.powerT = 15; sfx.pickup(); this.bark('power');
+      this.power = 'pierce'; this.powerT = 15; sfx.pickup();
     }
     this.particles(p.x, p.y - 8, N.marigold, 6, 80, 'px', 0);
   }

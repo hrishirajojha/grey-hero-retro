@@ -4,8 +4,8 @@ let master; let musicG; let sfxG; let voiceG; let noiseBuf;
 const MUSIC_VOL = 0.32;
 
 // --- Voice clips: fetched at load, decoded once the AudioContext is unlocked ---
-const VOICE_LEN = [5, 2.8, 5, 3.9, 3.6];
-const rawVoices = ['dialogue_1', 'dialogue_2', 'dialogue_3', 'dialogue_5', 'bark_saat_crore'].map((f) => fetch(`${process.env.PUBLIC_URL || ''}/assets/voice/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+const VOICE_LEN = [5, 2.8, 5, 3.9, 3.6, 0.9];
+const rawVoices = ['dialogue_1', 'dialogue_2', 'dialogue_3', 'dialogue_5', 'bark_saat_crore', 'bark_aag'].map((f) => fetch(`${process.env.PUBLIC_URL || ''}/assets/voice/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
 const voiceBufs = [];
 let voice = null;
 function decodeVoices() {
@@ -17,6 +17,7 @@ function decodeVoices() {
   }));
 }
 export const BARK_SAAT = 4;
+export const BARK_AAG = 5;
 export const voiceBusy = () => !!voice;
 export const voiceDone = () => (voice ? voice.done : Promise.resolve());
 // Plays clip i once (ignores calls while one is playing); music ducks to `duck` meanwhile

@@ -1,0 +1,68 @@
+import Phaser from 'phaser';
+
+export const W = 480;
+export const H = 270;
+export const HUD_H = 16;
+export const C = {
+  black: '#16110F', red: '#C8281E', marigold: '#F2A71B', teal: '#1F6F78',
+  rani: '#E2557B', paper: '#F3E6C8', lteal: '#7FC8D0', white: '#FFFFFF',
+};
+export const N = Object.fromEntries(Object.entries(C).map(([k, v]) => [k, parseInt(v.slice(1), 16)]));
+export const FONT = '"Press Start 2P"';
+export const TITLE_FONT = '"Rozha One"';
+
+export const LEVEL_NAMES = ['DOCK 7', 'LOCAL TRAIN', 'TEXTILE MILL', 'MIRROR DEN'];
+export const STORY = [
+  'Bombay. Today.\n\nThe smugglers thought he had retired.\n\nThey thought wrong.',
+  'The gold is moving by train.\n\nSo is he.',
+  'They ran up the old mill.\n\nHe takes the stairs.\n\nAnd the ladders.',
+  'Seth Kaalidas.\n\nForty years of crime.\n\nOne last meeting.',
+];
+
+export const state = { score: 0, lives: 3, level: 0, levelStartScore: 0, bossHP: null, bossPhaseHP: null };
+export const bus = new Phaser.Events.EventEmitter();
+
+export const getHi = () => parseInt(localStorage.getItem('dhishkyaon_hi') || '0', 10);
+export const saveHi = (s) => { if (s > getHi()) localStorage.setItem('dhishkyaon_hi', String(s)); };
+export const pad = (n, l = 6) => String(Math.max(0, Math.floor(n))).padStart(l, '0');
+export const isTouch = () => typeof window !== 'undefined' && (('ontouchstart' in window) || window.matchMedia('(pointer: coarse)').matches);
+
+export function txt(scene, x, y, s, size = 8, color = C.paper, extra = {}) {
+  return scene.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, ...extra });
+}
+
+export function title(scene, x, y, s, size = 40, color = C.marigold, stroke = C.red) {
+  return scene.add.text(x, y, s, {
+    fontFamily: TITLE_FONT, fontSize: `${size}px`, color, stroke, strokeThickness: Math.max(3, size / 9),
+    shadow: { offsetX: 3, offsetY: 3, color: C.black, fill: true, stroke: true, blur: 0 }, padding: { x: 6, y: 4 },
+  }).setOrigin(0.5);
+}
+
+export function newGame() {
+  Object.assign(state, { score: 0, lives: 3, level: 0, levelStartScore: 0, bossHP: null, bossPhaseHP: null });
+}
+
+// Generic keyboard/touch menu: items = [{label, cb}]
+export function menu(scene, items, x, y, gap = 16, align = 0) {
+  let sel = 0;
+  const texts = items.map((it, i) => {
+    const t = txt(scene, x, y + i * gap, it.label, 8, C.paper).setOrigin(align, 0.5).setDepth(30)
+      .setInteractive({ useHandCursor: true }).setPadding(4, 4, 4, 4);
+    t.on('pointerover', () => { sel = i; draw(); });
+    t.on('pointerup', () => it.cb());
+    return t;
+  });
+  const arrow = txt(scene, 0, 0, '>', 8, C.marigold).setOrigin(1, 0.5).setDepth(30);
+  function draw() {
+    texts.forEach((t, i) => t.setColor(i === sel ? C.marigold : C.paper));
+    const t = texts[sel];
+    arrow.setPosition(t.x - t.displayWidth * t.originX - 2, t.y);
+  }
+  draw();
+  return {
+    texts, arrow,
+    move(d) { sel = (sel + d + items.length) % items.length; draw(); },
+    choose() { items[sel].cb(); },
+    destroy() { texts.forEach((t) => t.destroy()); arrow.destroy(); },
+  };
+}

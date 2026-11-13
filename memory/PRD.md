@@ -27,6 +27,8 @@ User choices: share link = window.location.origin + ?utm_source=share&utm_medium
 - 2026-06: Mill top layout: top platform 24px below the HUD and exit fully visible; camera look-ahead keeps the hero at about 68% screen height. Mobile polish: 16:9 fit inside the safe area (integer scale when close), viewport/visualViewport/fullscreen resize, browser gestures blocked, FULLSCREEN button on the title (iOS shows an Add to Home Screen hint), touch controls at 35%/60% opacity (JUMP 76px, FIRE 96px, 18px margins), 48px-class menu tap targets on touch, large HUD pause/mute hit areas, auto-pause on tab hide with TAP TO RESUME, halved particles on touch, 10ms vibration on jump/hit/hurt
 - The END CARD debug entry no longer saves a fake high score. Touch pointer capture is now error-safe
 
+- 2026-06: Vada pav replaced by a kheer bowl pickup (animated steam, slurp+blip sound, 3 random hero lines, HOW TO PLAY updated). 5 hero voice clips (/public/assets/voice/dialogue_1-5.mp3, preloaded, decoded on audio unlock) with poster speech bubbles (game/dialogue.js): Clear cards for levels 1-3 wait for the clip + 0.5s (key/tap skips), Seth freeze-frame (End waits for clip), End card. Music ducks to 20%; other bubbles suppressed while a clip plays. 'Built with Emergent' badge (title, pause, end). SHARE SCORE/SHARE GAME on End and Game Over, SHARE GAME on title (game/share.js: native share on touch, otherwise the DOM SharePanel in App.js with WhatsApp/X/Copy link)
+
 ## Backlog
 - P1: Real-device mobile playtest for touch feel and controls overlapping the hero
 - P2: Online leaderboard; extra difficulty modes; more goon variety

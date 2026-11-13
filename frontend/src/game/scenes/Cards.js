@@ -63,7 +63,7 @@ export class Clear extends Phaser.Scene {
     this.edges = new Edges(); this.done = false;
     this.input.on('pointerup', () => this.next());
     this.events.once('shutdown', () => { this.done = true; stopVoice(); });
-    this.time.delayedCall(250, () => dialogue(this, this.d.level, 352, 226, 240, -26).then(() => { if (!this.done) this.time.delayedCall(500, () => this.next()); }));
+    this.time.delayedCall(250, () => dialogue(this, this.d.level, 340, 226, 280, -26).then(() => { if (!this.done) this.time.delayedCall(500, () => this.next()); }));
   }
   next() {
     if (this.done) return; this.done = true; stopVoice();
@@ -83,8 +83,8 @@ export class GameOver extends Phaser.Scene {
     title(this, 240, 112, 'BAAKI HAI', 40, C.marigold, C.red);
     txt(this, 240, 146, "(the film isn't over yet)", 8, C.lteal).setOrigin(0.5);
     txt(this, 240, 170, `SCORE ${pad(state.score)}`, 8, C.paper).setOrigin(0.5);
-    this.m = menu(this, [{ label: 'RETRY', cb: () => this.retry(), x: 160, y: 222 }, { label: 'TITLE', cb: () => this.scene.start('Title'), x: 320, y: 222 },
-      { label: 'SHARE SCORE', cb: () => share('score', state.score), x: 160, y: 250 }, { label: 'SHARE GAME', cb: () => share('game'), x: 320, y: 250 }], 240, 222, 28, 0.5, true);
+    this.m = menu(this, [{ label: 'RETRY', cb: () => this.retry(), x: 160, y: 222 }, { label: 'SHARE SCORE', cb: () => share('score', state.score), x: 160, y: 250 },
+      { label: 'TITLE', cb: () => this.scene.start('Title'), x: 320, y: 222 }, { label: 'SHARE GAME', cb: () => share('game'), x: 320, y: 250 }], 240, 222, 28, 0.5, true);
     stopMusic();
   }
   retry() {
@@ -122,7 +122,7 @@ export class End extends Phaser.Scene {
     this.m = menu(this, [{ label: 'PLAY AGAIN', cb: () => { newGame(true); this.scene.start('Story', { i: 0 }); } }, { label: 'SHARE SCORE', cb: () => share('score', state.score) },
       { label: 'SHARE GAME', cb: () => share('game') }, { label: 'SAVE POSTER', cb: () => this.poster() }], 458, isTouch() ? 104 : 120, 20, 1);
     this.m.texts.forEach((t) => t.setBackgroundColor(C.black));
-    badge(this, 240, 268, 0.5, 1);
+    badge(this, 240, 270, 0.5, 1);
     this.toast = txt(this, 240, 190, '', 8, C.black, { backgroundColor: C.marigold, padding: { x: 3, y: 3 } }).setOrigin(0.5).setDepth(450).setVisible(false);
     playMusic('title'); sfx.clear();
     this.events.once('shutdown', stopVoice);

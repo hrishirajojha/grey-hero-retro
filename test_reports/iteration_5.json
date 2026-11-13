@@ -1,0 +1,45 @@
+{
+  "summary": "Frontend-only test of the 4 requested changes (kheer pickup, 5 voice lines + poster bubbles, Built with Emergent badge, Share Score/Share Game). Desktop 1920x1080 plus mobile 844x390 and 667x375 with hasTouch/isMobile and a stubbed navigator.share. All requested features work. No functional bugs found. A few minor polish and layout notes are listed below.",
+  "verified": [
+    "Voice: /assets/voice/dialogue_1..5.mp3 all fetched at page load, all HTTP 200. File sizes at 192kbps work out to ~5/2/4/5/4s, which matches the VOICE_LEN fallback.",
+    "Title (desktop): SHARE GAME opens share-panel. share-whatsapp-link and share-x-link (twitter intent) carry the correct game text and utm_source=share&utm_medium=game. share-copy-link-button shows COPIED! and the clipboard gets the right URL. Closing with share-close-button, Escape or a backdrop click stays on Title. A later click on an empty part of the canvas starts Story.",
+    "Title badge 'Built with Emergent' (bottom-right) opens emergent.sh in a new tab, and the game stays on Title.",
+    "Clear scene, levels 0/1/2: Rozha One poster bubble with the right line, max 2 lines, color #16110F on paper, fully inside the 480x270 canvas. Auto-advanced to Story after 5.82s / 2.85s / 4.82s (0.25s delay + clip + 0.5s), with the right Story index each time. Enter, a click, or J pressed at 50ms all skip straight to Story.",
+    "End card (debug): menu PLAY AGAIN / SHARE SCORE / SHARE GAME / SAVE POSTER. Clip-5 bubble appears at ~0.9s and is gone by ~4.9s. Badge at bottom-center (160-320, y 254-268). SHARE SCORE text is 'I scored 12345 in DHISHKYAON! 🥊 The legend is back. Can you beat me? ...utm_medium=score'. SHARE GAME uses the X intent with utm_medium=game. While the panel is open, Enter does not trigger the menu.",
+    "GameOver: 2x2 menu works. W/S/Up/Down cycle 0->1->2->3. J/Enter pick the item. SHARE SCORE (utm_medium=score) and SHARE GAME open the panel. TITLE by mouse goes to Title. RETRY by Enter goes to Level+HUD.",
+    "Pause (go(0) + Enter): badge at bottom-center (y 245-259) below the menu, and its click opens emergent.sh while the game stays paused. RESUME (Enter) and QUIT TO TITLE (S + J) both work.",
+    "Seth defeat (B.bubbleHit on the real mirror with hp=1), timeline measured in-page: freeze-frame bubble for clip4 shown 2.40s-7.35s, End scene at 7.90s (voice end + ~0.5s), End clip5 bubble 8.80s-12.75s. Bubble is inside the canvas.",
+    "Kheer: three kheer pickups in level 0 (x 640/1300/1960) with animated kheer0/kheer1 textures. Walking into one: energy 3 -> 7 with an 'ENERGY +4' popup. Energy caps at 10 (8 -> 10). The hero bubble picks randomly from all 3 lines. HOW TO PLAY page 2 shows the kheer0 icon with 'Refills energy' and 'Energy runs down. Eat kheer!'. 'vada' does not appear in the DOM or in src/public.",
+    "Mobile 844x390 and 667x375 (touch): Title SHARE GAME / TAP TO START / badge sit on the bottom strip without overlapping, and the FULLSCREEN button is top-right. Tapping SHARE GAME calls navigator.share with the game text + utm_medium=game, and no DOM panel opens. On the End card, SHARE SCORE calls navigator.share with the score text + utm_medium=score. Clear and End bubbles are fully inside the canvas. Pause badge does not overlap touch-dpad, touch-fire-button, touch-jump-button, touch-swap-hands-button or the HUD."
+  ],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "End card", "issues": ["The 'Built with Emergent' badge (y 254-268) sits flush against the hero's feet (hero origin y=254). They touch on both desktop and mobile. Consider moving the hero up a few px or making the badge smaller."]},
+      {"screen": "Clear L0 / End poster bubble", "issues": ["The longer lines (clip1, clip5) shrink to a 13px Rozha font to fit in 2 lines, while the shorter ones render at 18px. They are readable but look much less 'big poster' than the others. Allowing a wider maxW (e.g. 280 on Clear) would let them reach 15-16px."]},
+      {"screen": "Pause menu (mobile, first ~2s of a level)", "issues": ["The Level intro banner ('STAGE 1' / 'DOCK 7') still shows under the dim layer and overlaps the RESUME item when the touch menu spacing pushes RESUME up. This was not introduced by this change and is only visible right after a level starts."]},
+      {"screen": "GameOver 2x2 menu", "issues": ["Up/Down move through the items in linear order (RETRY -> TITLE -> SHARE SCORE -> SHARE GAME), and A/D do not move left/right. In a 2x2 grid, pressing Down on RETRY moves right to TITLE instead of down to SHARE SCORE. It works, but it is unintuitive."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Optional polish) Nudge the End-card hero up or shrink the badge so they don't touch.",
+    "(Optional polish) Widen the poster bubble maxW for clip1 and clip5 so the text is bigger than 13px.",
+    "(Optional) GameOver grid: make Down/Up move by 2 and Left/Right (A/D) move by 1 for real 2D navigation."
+  ],
+  "critical_code_review_comments": [
+    "Cards.js Clear: the dialogue promise closure checks `this.done`, but Phaser reuses the same scene instance on restart. If one Clear shuts down mid-voice and another Clear starts in the same tick, the stale stopVoice resolution can schedule next() on the new instance. This can't happen in the normal flow (Clear always goes to Story first), but a per-create token (const run = ++this.run) would make it robust.",
+    "In my debug tests, starting Clear again while Clear was already active (stop + start in the same tick through __DHISH.game.scene) left the scene inactive with a black screen. This is a Phaser stop/start-in-one-tick quirk of the debug path, not the game flow. Future testers should go through Story first or wait a frame.",
+    "share.js: if navigator.share throws a non-AbortError (e.g. NotAllowedError), it correctly falls back to the DOM panel. Good.",
+    "Level.collect: `this.say(...).kheer = true` assigns onto the {} that say() returns while a voice clip is playing. Harmless, just noting it."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (client-only)", "frontend": "100% of requested features functional; 4 minor design notes"},
+  "seed_data_creation": "None. Only localStorage hi-score was touched by debug End card runs (debug mode skips saveHi).",
+  "test_credentials": "None required",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Debug API: window.__DHISH.go(level), .scene(), .game. Bubbles are Containers at depth 400 in the scene (find via children.list). Seth: getScene('Level').seth is B; set B.hp=1, B.inv=0, then B.bubbleHit({box:{l:m.x-4,r:m.x+4,t:140,b:150}}) with m = B.mirrors[B.real]. Measure timing in-page with setInterval, because remote evaluate latency distorts it. For mobile, use browser.new_context(has_touch=True, is_mobile=True) plus an init script that stubs navigator.share. getScenes(true) excludes paused scenes, so a paused Level survives 'stop all' and its touch controls stay visible (test artifact, not a bug). I could not kill Seth with real J presses in a scripted run (it needs positioning/jumps), so the final blow was forced through bubbleHit."
+}

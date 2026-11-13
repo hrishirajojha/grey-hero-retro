@@ -126,7 +126,7 @@ export class End extends Phaser.Scene {
     this.toast = txt(this, 240, 190, '', 8, C.black, { backgroundColor: C.marigold, padding: { x: 3, y: 3 } }).setOrigin(0.5).setDepth(450).setVisible(false);
     playMusic('title'); sfx.clear();
     this.events.once('shutdown', stopVoice);
-    this.time.delayedCall(900, () => dialogue(this, 4, 381, 224, 186, -30));
+    this.time.delayedCall(900, () => dialogue(this, 3, 381, 224, 186, -30));
   }
   async poster() {
     if (this.busy) return; this.busy = true;

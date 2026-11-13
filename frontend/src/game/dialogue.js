@@ -4,10 +4,9 @@ import { C, N, TITLE_FONT, W, H } from './config';
 import { playVoice } from './audio';
 
 export const LINES = [
-  'Rishte mein toh hum tumhare baap lagte hain, naam hai Shahenshah!',
+  'Rishte mein toh hum tumhare baap lagte hain',
   'Main aaj bhi phenke hue paise nahi uthata.',
   'Bachpan se hai sar pe Allah ka haath...',
-  'Hum jahan khade ho jaate hain, line wahin se shuru hoti hai.',
   'Don ko pakadna mushkil hi nahin, naamumkin hai.',
 ];
 

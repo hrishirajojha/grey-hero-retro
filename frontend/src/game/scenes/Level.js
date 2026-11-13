@@ -7,8 +7,7 @@ import { makeGoon, makeCrateGoon, enemyBox } from '../enemies';
 import { makeTruck, makeSeth } from '../bosses';
 import { box, overlap, groundBelow, pointInSolid, moveBody } from '../physics';
 import { Edges, snapshot } from '../input';
-import { sfx, playMusic, stopMusic, toggleMute, voiceBusy, voiceDone } from '../audio';
-import { dialogue } from '../dialogue';
+import { sfx, playMusic, stopMusic, toggleMute, voiceBusy } from '../audio';
 import { pickLine } from '../chatter';
 
 const KHEER_LINES = ['Kheer! Ab energy full.', 'Meetha khao, gunde bhagao.', 'Isse kehte hain dessert.'];
@@ -227,16 +226,14 @@ export default class Level extends Phaser.Scene {
   levelClear(final = false) {
     if (this.cleared || this.demo) return;
     this.cleared = true; this.hero.state = 'won'; this.hero.inv = 99; this.hero.spr.setVisible(true);
-    stopMusic(); if (!final) sfx.clear();
+    stopMusic(); sfx.clear();
     this.clearEnemyShots();
     const next = () => {
       bus.emit('gameplay', false); this.scene.stop('HUD');
       const bonus = this.energy * 50; state.score += bonus;
       if (final) this.scene.start('End'); else this.scene.start('Clear', { level: this.idx, golds: this.golds, bonus });
     };
-    this.time.delayedCall(final ? 1800 : 1300, () => {
-      if (final) voiceDone().then(() => this.time.delayedCall(500, next)); else next();
-    });
+    this.time.delayedCall(final ? 1800 : 1300, next);
   }
 
   // Poster-style freeze-frame: Seth flies out of the shattered mirror
@@ -258,7 +255,6 @@ export default class Level extends Phaser.Scene {
     add(this.add.image(96, 266, 'hero', 'hero_victory_big').setOrigin(0.5, 1));
     const t = add(title(this, 240, 62, 'DHISHKYAON!', 56, C.marigold, C.red).setScale(2.6).setAlpha(0));
     this.tweens.add({ targets: t, scale: 1, alpha: 1, delay: 200, duration: 260, ease: 'Back.out' });
-    this.time.delayedCall(450, () => dialogue(this, 3, 272, 122, 272, -6));
   }
 
   pause(auto = false) { this.scene.pause(); this.scene.get('HUD').setPaused(true, auto); }

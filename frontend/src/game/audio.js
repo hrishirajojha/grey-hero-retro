@@ -1,11 +1,11 @@
-// Web Audio chiptune engine + SFX, plus the 5 preloaded voice clips
+// Web Audio chiptune engine + SFX, plus the 4 preloaded voice clips
 let ctx = null;
 let master; let musicG; let sfxG; let voiceG; let noiseBuf;
 const MUSIC_VOL = 0.32;
 
 // --- Voice clips: fetched at load, decoded once the AudioContext is unlocked ---
-const VOICE_LEN = [5, 2, 4, 5, 4];
-const rawVoices = [1, 2, 3, 4, 5].map((i) => fetch(`${process.env.PUBLIC_URL || ''}/assets/voice/dialogue_${i}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+const VOICE_LEN = [5, 2.8, 5, 3.9];
+const rawVoices = [1, 2, 3, 5].map((i) => fetch(`${process.env.PUBLIC_URL || ''}/assets/voice/dialogue_${i}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
 const voiceBufs = [];
 let voice = null;
 function decodeVoices() {

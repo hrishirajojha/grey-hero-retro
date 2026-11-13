@@ -5,6 +5,8 @@ import { Edges, onKey } from '../input';
 import { playMusic, sfx, stopMusic, VOICE_INTRO } from '../audio';
 import { voiceLine } from '../dialogue';
 
+let stamped = false;
+
 export class Title extends Phaser.Scene {
   constructor() { super('Title'); }
   create() {
@@ -12,6 +14,7 @@ export class Title extends Phaser.Scene {
     this.bgLayer = this.add.container(0, 0, [this.add.image(0, 0, 'bg_title').setOrigin(0), this.add.image(0, 0, 'grain').setOrigin(0).setAlpha(0.6)]);
     this.hero = this.add.image(240, 266, 'hero', 'hero_front_big').setOrigin(0.5, 1);
     this.logo = title(this, 240, 48, 'SHEHENSHAH', 52, C.marigold, C.red).setInteractive();
+    if (!stamped) { stamped = true; this.stamp(); }
     this.tag = txt(this, 240, 86, 'The legend is back.', 8, C.paper, { stroke: C.black, strokeThickness: 3 }).setOrigin(0.5);
     this.strip = this.add.rectangle(0, 246, 480, 18, 0x16110f, 0.85).setOrigin(0);
     this.blink = txt(this, 240, 255, isTouch() ? 'TAP TO START' : 'PRESS START', 8, C.marigold).setOrigin(0.5);
@@ -37,6 +40,17 @@ export class Title extends Phaser.Scene {
 
   makeMain() {
     return menu(this, [{ label: 'PLAY', cb: () => this.play() }, { label: 'HOW TO PLAY', cb: () => { sfx.select(); this.scene.start('HowTo'); } }], 30, 182, 18, 0);
+  }
+
+  // First load: a big SHEHENSHAH! stamp slams in with a drum hit, then settles into the logo
+  stamp() {
+    this.logo.setAlpha(0);
+    const s = title(this, 240, 130, 'SHEHENSHAH!', 64, C.marigold, C.red).setDepth(60).setScale(3).setAlpha(0);
+    this.tweens.add({ targets: s, scale: 1, alpha: 1, delay: 250, duration: 220, ease: 'Quad.in', onComplete: () => {
+      sfx.drum(); this.cameras.main.shake(180, 0.012);
+      this.tweens.add({ targets: s, x: 240, y: 48, scale: 0.8, alpha: 0, delay: 650, duration: 300, ease: 'Cubic.in', onComplete: () => s.destroy() });
+      this.tweens.add({ targets: this.logo, alpha: 1, delay: 850, duration: 200 });
+    } });
   }
 
   play() {

@@ -141,6 +141,7 @@ export const sfx = {
   },
   hurt() { if (!ok()) return; const t = now(); tone(440, t, 0.22, 'square', 0.16, sfxG, 90); },
   die() { if (!ok()) return; const t = now(); [660, 520, 400, 300, 200].forEach((f, i) => tone(f, t + i * 0.09, 0.12, 'square', 0.12)); },
+  drum() { if (!ok()) return; const t = now(); tone(150, t, 0.45, 'sine', 0.5, sfxG, 45); noise(t, 0.18, 0.35, 'lowpass', 900, sfxG, 1, 120); tone(90, t + 0.12, 0.3, 'sine', 0.3, sfxG, 40); },
   jump() { if (!ok()) return; tone(260, now(), 0.1, 'square', 0.06, sfxG, 640); },
   boom() { if (!ok()) return; const t = now(); noise(t, 0.7, 0.4, 'lowpass', 1200, sfxG, 1, 120); tone(140, t, 0.5, 'triangle', 0.25, sfxG, 35); },
   clink() { if (!ok()) return; const t = now(); tone(2400, t, 0.09, 'triangle', 0.1); tone(3600, t, 0.07, 'sine', 0.06); },

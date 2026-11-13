@@ -38,6 +38,8 @@ User choices: share link = window.location.origin + ?utm_source=share&utm_medium
 
 - 2026-06: Renamed game to SHEHENSHAH in browser tab, meta description, manifest name/short_name, application-name + apple-mobile-web-app-title, share messages, score poster title/file name, rotate-phone note. In-game punch bubbles and Seth-defeat shout stay 'DHISHKYAON!'.
 
+- 2026-06: Title intro stamp: on first title load per session a big 'SHEHENSHAH!' stamp slams in (screen shake + synthesized drum hit sfx.drum), then flies up into the logo.
+
 ## Backlog
 - P1: Real-device mobile playtest for touch feel and controls overlapping the hero
 - P2: Online leaderboard; extra difficulty modes; more goon variety

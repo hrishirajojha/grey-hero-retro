@@ -1,14 +1,18 @@
 import { buzz } from './haptics';
 import { moveBody, box } from './physics';
 import { sfx } from './audio';
+import { isTouch } from './config';
 
-const RUN = 112; const JUMP = 352; const CLIMB = 78; const FIRE_CD = 0.25;
+const RUN = 112; const JUMP = 352;
+// Touch: ~35% higher full jump every tap, slightly heavier fall, coyote time + jump buffer
+const MOB_JUMP = 409; const MOB_FALL_GRAV = 1050; const COYOTE = 0.09; const JUMP_BUF = 0.14; const CLIMB = 78; const FIRE_CD = 0.25;
 const F = (n) => `hero_${n}`;
 
 export class Hero {
   constructor(s, x, y) {
     this.s = s; this.x = x; this.y = y; this.vx = 0; this.vy = 0; this.w = 14; this.h = 44;
     this.facing = 1; this.onGround = false; this.state = 'normal'; this.inv = 0; this.cool = 0; this.punchT = 0;
+    this.mob = isTouch() && !s.demo; this.coyote = 0; this.jumpBuf = 0;
     this.pendingShot = null; this.lastShot = 9; this.t = 0; this.maxX = x; this.minY = y; this.ladder = null;
     this.spr = s.add.sprite(x, y, 'hero', F('idle_01')).setOrigin(0.5, 1).setDepth(50);
     this.cur = '';
@@ -60,9 +64,17 @@ export class Hero {
       return this.updateClimb(dt, I, E);
     }
 
-    if (E.jump && this.onGround) { this.vy = -JUMP; this.onGround = false; sfx.jump(); buzz(10); }
-    if (!I.jump && this.vy < -140) this.vy = -140;
-    moveBody(this, dt, this.s.solids);
+    if (this.mob) {
+      this.jumpBuf = E.jump ? JUMP_BUF : Math.max(0, this.jumpBuf - dt);
+      this.coyote = this.onGround ? COYOTE : Math.max(0, this.coyote - dt);
+      if (this.jumpBuf > 0 && this.coyote > 0 && this.vy >= 0) {
+        this.vy = -MOB_JUMP; this.onGround = false; this.jumpBuf = 0; this.coyote = 0; sfx.jump(); buzz(10);
+      }
+    } else {
+      if (E.jump && this.onGround) { this.vy = -JUMP; this.onGround = false; sfx.jump(); buzz(10); }
+      if (!I.jump && this.vy < -140) this.vy = -140;
+    }
+    moveBody(this, dt, this.s.solids, this.mob && this.vy > 0 ? { grav: MOB_FALL_GRAV } : undefined);
     if (this.s.L.type !== 'v' || true) this.clampToCamera();
 
     // shooting

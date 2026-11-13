@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { txt, title, menu, C, getHi, pad, newGame, state, isTouch, LEVEL_NAMES, bus, badge, ui } from '../config';
 import { share } from '../share';
 import { Edges, onKey } from '../input';
-import { playMusic, sfx, stopMusic } from '../audio';
+import { playMusic, sfx, stopMusic, VOICE_INTRO } from '../audio';
+import { voiceLine } from '../dialogue';
 
 export class Title extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -40,9 +41,12 @@ export class Title extends Phaser.Scene {
 
   play() {
     if (this.leaving) return; this.leaving = true;
-    sfx.select(); newGame(true); stopMusic();
-    this.cameras.main.fadeOut(250, 22, 17, 15);
-    this.time.delayedCall(260, () => this.scene.start('Story', { i: 0 }));
+    sfx.select(); newGame(true);
+    // Hero intro line plays first; the story starts once it ends
+    voiceLine(this, VOICE_INTRO, 'Haanji, main Amitabh Bachchan bol raha hoon', 362, 118, 220, 0.3, 10).then(() => {
+      stopMusic(); this.cameras.main.fadeOut(250, 22, 17, 15);
+      this.time.delayedCall(260, () => this.scene.start('Story', { i: 0 }));
+    });
   }
 
   openSelect() {

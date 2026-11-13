@@ -4,20 +4,21 @@ let master; let musicG; let sfxG; let voiceG; let noiseBuf;
 const MUSIC_VOL = 0.32;
 
 // --- Voice clips: fetched at load, decoded once the AudioContext is unlocked ---
-const VOICE_LEN = [5, 2.8, 5, 3.9, 3.6, 0.9];
-const rawVoices = ['dialogue_1', 'dialogue_2', 'dialogue_3', 'dialogue_5', 'bark_saat_crore', 'bark_aag'].map((f) => fetch(`${process.env.PUBLIC_URL || ''}/assets/voice/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+const VOICE_LEN = [5, 2.8, 5, 3.9, 3.6, 0.9, 2.4];
+const rawVoices = ['dialogue_1', 'dialogue_2', 'dialogue_3', 'dialogue_5', 'bark_saat_crore', 'bark_aag', 'bark_main_amitabh'].map((f) => fetch(`${process.env.PUBLIC_URL || ''}/assets/voice/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
 const voiceBufs = [];
+let voiceReady = [];
 let voice = null;
 function decodeVoices() {
-  rawVoices.forEach((p, i) => p.then((ab) => {
-    if (!ab) return;
-    const done = (b) => { voiceBufs[i] = b; };
-    const r = ctx.decodeAudioData(ab, done, () => {});
-    if (r && r.catch) r.catch(() => {});
-  }));
+  voiceReady = rawVoices.map((p, i) => p.then((ab) => ab && new Promise((res) => {
+    const done = (b) => { voiceBufs[i] = b; res(); };
+    const r = ctx.decodeAudioData(ab, done, () => res());
+    if (r && r.catch) r.catch(() => res());
+  })));
 }
 export const BARK_SAAT = 4;
 export const BARK_AAG = 5;
+export const VOICE_INTRO = 6;
 export const voiceBusy = () => !!voice;
 export const voiceDone = () => (voice ? voice.done : Promise.resolve());
 // Plays clip i once (ignores calls while one is playing); music ducks to `duck` meanwhile
@@ -32,13 +33,18 @@ export function playVoice(i, duck = 0.2) {
     resolve();
   };
   voice = { done, stop: () => { try { if (src) src.stop(); } catch (_) { /* ignore */ } finish(); } };
-  const buf = ctx && voiceBufs[i];
-  if (buf) {
+  const start = () => {
+    if (!voice || voice.done !== done) return;
+    const buf = ctx && voiceBufs[i];
+    if (!buf) { timer = setTimeout(finish, VOICE_LEN[i] * 1000); return; }
     src = ctx.createBufferSource(); src.buffer = buf; src.connect(voiceG); src.onended = finish;
     musicG.gain.cancelScheduledValues(ctx.currentTime); musicG.gain.setTargetAtTime(MUSIC_VOL * duck, ctx.currentTime, 0.05);
     src.start();
     timer = setTimeout(finish, buf.duration * 1000 + 400);
-  } else timer = setTimeout(finish, VOICE_LEN[i] * 1000);
+  };
+  // First tap on iOS: the clip may still be decoding, so wait briefly for it
+  if (ctx && !voiceBufs[i] && voiceReady[i]) Promise.race([voiceReady[i], new Promise((r) => setTimeout(r, 1500))]).then(start);
+  else start();
   return done;
 }
 export function stopVoice() { if (voice) voice.stop(); }

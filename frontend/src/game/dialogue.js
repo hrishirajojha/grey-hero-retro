@@ -30,7 +30,9 @@ export function posterBubble(scene, cx, cy, maxW, text, tailDy = 10) {
   return c;
 }
 
-export function dialogue(scene, i, cx, cy, maxW, tailDy) {
-  const b = posterBubble(scene, cx, cy, maxW, LINES[i], tailDy);
-  return playVoice(i).then(() => { if (b.scene) b.destroy(); });
+export function voiceLine(scene, clip, text, cx, cy, maxW, duck, tailDy) {
+  const b = posterBubble(scene, cx, cy, maxW, text, tailDy);
+  return playVoice(clip, duck).then(() => { if (b.scene) b.destroy(); });
 }
+
+export const dialogue = (scene, i, cx, cy, maxW, tailDy) => voiceLine(scene, i, LINES[i], cx, cy, maxW, 0.2, tailDy);

@@ -5,7 +5,7 @@ import { isTouch } from './config';
 
 const RUN = 112; const JUMP = 352;
 // Touch: ~35% higher full jump every tap, slightly heavier fall, coyote time + jump buffer
-const MOB_JUMP = 409; const MOB_FALL_GRAV = 1050; const COYOTE = 0.09; const JUMP_BUF = 0.14; const CLIMB = 78; const FIRE_CD = 0.25;
+const MOB_JUMP = 409; const MOB_FALL_GRAV = 1050; const COYOTE = 0.09; const JUMP_BUF = 0.16; const CLIMB = 78; const FIRE_CD = 0.25;
 const F = (n) => `hero_${n}`;
 
 export class Hero {

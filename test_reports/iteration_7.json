@@ -1,0 +1,28 @@
+{
+  "summary": "Frontend-only test of the mobile jump tuning (hero.js MOB_JUMP=409, MOB_FALL_GRAV=1050, COYOTE=0.09, JUMP_BUF=0.14). Used Playwright mobile contexts (has_touch+is_mobile) at 844x390, 667x375, 932x430 and a desktop 1280x720 context. Two kinds of check: (a) real taps on touch-jump-button with per-frame hero.y/vy sampling, and (b) a deterministic run at a fixed 60fps that calls the real Hero.update() while the Level scene is paused, swapping in a test floor, ledge and ceiling (the real solids are restored afterwards). MEASURED (fixed 60fps): mobile peak is 89.5px on every tap length (1, 4 or 60 frames held), first-frame vy is -394 (-409 before gravity), air time is 0.85s. Desktop held jump is 65.9px with air time 0.75s; a 4-frame tap gives 30.7px and a 1-frame tap gives 15.4px, because the jump is cut to -140 on release. Mobile is +36% higher than desktop. The theory numbers (93px mobile, 69px desktop) are slightly higher because the game steps physics in frames, which loses a little height. With real taps in headless Chromium (~30fps) the peaks were mobile 86.2px and desktop 63.1px (ArrowUp/W), with a tap registering on the very next frame (vy sequence 0 -> -379). Results were the same at all three mobile sizes. Coyote time works (a jump 3-5 frames after leaving a ledge fires; 8 frames does not). There is no mid-air double jump. Ten rapid real taps gave a full jump each time the hero was grounded (3 jumps in 1.6s, matching the 0.85s air time), and the button lost its 'on' class after every release. A low-ceiling test bonked and landed with nothing stuck. Desktop code is byte-identical to the previous commit (git diff checked). Playing Level 1 dock, Level 2 train and Level 3 mill with d-pad right plus taps gave no errors and no ceiling sticking. The attract demo starts after about 15s idle on mobile and moves along (demo hero has mob=false). No page errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Mobile jump buffer", "issue": "The effective buffer is about 0.12s (7 frames at 60fps), not 0.14s. A tap 6 frames before landing jumps on landing; a tap 8 frames (0.133s) before landing does not. Cause: in the landing frame jumpBuf is decremented and coyote is checked against the onGround value from the previous frame, before moveBody sets onGround. The jump can only fire on the next frame, after one more decrement. Minor; the buffer still works for taps under about 0.12s.", "affected_selectors": ["[data-testid='touch-jump-button']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: make the jump buffer cover the full 0.14s, either by raising JUMP_BUF to about 0.16 or by checking the buffered jump right after moveBody lands. Minor.",
+    "Note: the review request says Space jumps on desktop, but Space is mapped to FIRE (KEYMAP Space: ['fire']). Desktop jump is ArrowUp/W. This is not a regression; the request text is just inaccurate."
+  ],
+  "critical_code_review_comments": [
+    "The mobile jump has a fixed height (no variable-height cut). That is intended, but the 58px mill rows give 31px of margin while the 96px ladder rows stay out of reach (89.5px), so ladders are still needed there. This looks intended.",
+    "Very low frame rates lower the jump peak (about 86px at 30fps), because the code applies gravity before position each frame. It still clears 58px rows and crates.",
+    "jumpBuf and coyote are not reset when the hero gets hurt or dies. This is harmless in practice because the vy >= 0 and coyote checks still apply."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "95%"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Measure jumps deterministically: pause the Level scene (lv.scene.pause()), swap lv.solids for a test floor, and call lv.hero.update(1/60, I, E) by hand; restore solids afterwards. Touch controls only appear after a first tap on the title. Tapping empty title space starts the game, so to test the demo do not tap, just wait about 17s. The d-pad has testid touch-dpad; there is no touch-right-button. Hold right by dispatching a pointerdown at the right edge of the d-pad.",
+  "rca of the issue": "Jump buffer shortfall: Hero.update decrements jumpBuf and sets coyote from this.onGround before moveBody(). On the frame the hero lands, onGround is still false, so the buffered jump fires one frame later and loses about 1/60s of buffer."
+}

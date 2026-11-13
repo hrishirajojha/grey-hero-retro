@@ -40,6 +40,8 @@ User choices: share link = window.location.origin + ?utm_source=share&utm_medium
 
 - 2026-06: Title intro stamp: on first title load per session a big 'SHEHENSHAH!' stamp slams in (screen shake + synthesized drum hit sfx.drum), then flies up into the logo.
 
+- 2026-06: Mobile-only jump tuning (hero.js, this.mob = isTouch() && !demo): full jump every tap with vy 409 (~+36% height, ~89px vs desktop ~66px), fall gravity 1050, coyote 0.09s, jump buffer 0.16s. Desktop jump unchanged (352, release cut to -140).
+
 ## Backlog
 - P1: Real-device mobile playtest for touch feel and controls overlapping the hero
 - P2: Online leaderboard; extra difficulty modes; more goon variety

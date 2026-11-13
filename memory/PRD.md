@@ -20,6 +20,7 @@ User choices: share link = window.location.origin + ?utm_source=share&utm_medium
 - 2026-06: Favicon and app icons + manifest; page title and theme-color set
 - 2026-06: On touch devices, the game canvas leaves side bars (112–170px each); the D-pad sits in the left bar and the JUMP/FIRE buttons stack in the right bar, sized to the bar (buttons at least 64px), so controls never cover gameplay
 - 2026-06: Left-hand mode (SWAP button in the D-pad bar, saved in localStorage 'dhish_lefty'); poster-style SETH KAALIDAS boss intro card with a dramatic sting (BossIntro scene, before the Mirror Den, skippable); vibration via navigator.vibrate on punch hits, getting hurt or knocked down, and mirror shatters (Android only)
+- 2026-06: Goon chatter system (game/chatter.js): pools for spotting the hero (with extra lines per level), attacking/throwing, getting hit but surviving, defeat and hitting the hero. Cream 1.5s bubbles; each goon speaks at most once, each pool at most once every 4s, max 2 goon bubbles on screen, no line repeated twice in a row. Seth has 7 rotating taunts (every 6–8s) plus phase-2/3 lines
 - The END CARD debug entry no longer saves a fake high score. Touch pointer capture is now error-safe
 
 ## Backlog

@@ -1,4 +1,5 @@
 import { buzz } from './haptics';
+import { pickLine } from './chatter';
 import { ROOF_Y } from './levels';
 import { sfx, playMusic } from './audio';
 import { state } from './config';
@@ -73,7 +74,9 @@ export function makeTruck(s) {
 }
 
 const MX = [64, 178, 302, 416]; const MTOP = 30; const MAX = 20;
-const TAUNTS = ['You should be at home, old man!', 'Your time is over!', 'Nobody remembers you!'];
+const TAUNTS = ['You should be at home, old man!', 'Your time is over!', 'Nobody remembers you!', 'Aaina jhooth nahi bolta... par main bolta hoon!',
+  'Kaunsa wala asli hai? Guess karo!', 'Mera sona, mera sheher!', 'Chalis saal se yeh dhanda chal raha hai!'];
+const PHASE_TAUNT = { 2: 'Ab gussa aa raha hai!', 3: 'Yeh mumkin nahi!' };
 
 export function makeSeth(s) {
   const startHP = state.bossPhaseHP || MAX;
@@ -94,7 +97,7 @@ export function makeSeth(s) {
     const m = cand.length ? cand[Math.floor(Math.random() * cand.length)] : intact()[0];
     if (!m) return;
     m.broken = true; m.frame.setTexture('mirrorBroken'); m.img.setVisible(false);
-    if (!silent) { buzz([60, 30, 90]); sfx.shatter(); s.shards(m.x, MTOP + 60, 18); s.cameras.main.shake(300, 0.012); }
+    if (!silent) { B.tauntT = Math.min(B.tauntT, 0.8); buzz([60, 30, 90]); sfx.shatter(); s.shards(m.x, MTOP + 60, 18); s.cameras.main.shake(300, 0.012); }
   }
   function swap() {
     const opts = intact().filter((m) => m.i !== B.real);
@@ -140,7 +143,13 @@ export function makeSeth(s) {
       }
     }
     B.tauntT -= dt;
-    if (B.tauntT <= 0) { B.tauntT = 6.5; const m = B.mirrors[B.real]; s.say(Math.max(70, Math.min(410, m.x)), MTOP + 150, TAUNTS[B.tauntI++ % 3], 2.6, '#FFFFFF'); sfx.taunt(); }
+    if (B.tauntT <= 0) {
+      B.tauntT = 6 + Math.random() * 2; const m = B.mirrors[B.real]; const ph = B.phase();
+      let line;
+      if (ph > 1 && B.saidPhase !== ph) { line = PHASE_TAUNT[ph]; B.saidPhase = ph; } else line = pickLine([...TAUNTS, ...(ph > 1 ? [PHASE_TAUNT[ph]] : [])], B.lastTaunt);
+      B.lastTaunt = line;
+      s.say(Math.max(70, Math.min(410, m.x)), MTOP + 150, line, 2.6, '#FFFFFF'); sfx.taunt();
+    }
   };
 
   B.bubbleHit = (b) => {

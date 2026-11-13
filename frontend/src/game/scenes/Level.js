@@ -1,4 +1,5 @@
 import { buzz } from '../haptics';
+import { Chatter } from '../chatter';
 import Phaser from 'phaser';
 import { LEVELS, ROOF_Y } from '../levels';
 import { Hero } from '../hero';
@@ -10,7 +11,6 @@ import { sfx, playMusic, stopMusic, toggleMute } from '../audio';
 import { state, bus, LEVEL_NAMES, txt, C, N, FONT } from '../config';
 
 const SPEED = { dhish: 250, spread: 250, pierce: 310 };
-const SHOUT = 'Arre, yeh toh wapas aa gaya!';
 
 export default class Level extends Phaser.Scene {
   constructor() { super('Level'); }
@@ -28,6 +28,7 @@ export default class Level extends Phaser.Scene {
       duckTxt: null, vadaT: undefined, truckVada: false, lastCam: 0,
     });
     this.edges = new Edges();
+    this.chatter = new Chatter(this);
     this.cameras.main.setBounds(0, 0, L.width, L.height).setRoundPixels(true);
     this.buildBackground();
     this.buildWorld();
@@ -117,7 +118,7 @@ export default class Level extends Phaser.Scene {
   spawnEnemyShot(kind, x, y, vx, vy, o = {}) {
     const spr = this.add.image(x, y, kind).setDepth(45);
     if (kind === 'crate') spr.setScale(0.75);
-    const shot = { kind, x, y, vx, vy, grav: o.grav ?? 500, spin: o.spin || 0, hp: o.hp ?? 1, w: o.w || 10, h: o.h || 6, spr, breakY: o.breakY, dead: false };
+    const shot = { kind, x, y, vx, vy, grav: o.grav ?? 500, spin: o.spin || 0, hp: o.hp ?? 1, w: o.w || 10, h: o.h || 6, spr, breakY: o.breakY, dead: false, owner: o.owner };
     if (o.shadowX !== undefined) shot.shadow = this.add.ellipse(o.shadowX, ROOF_Y - 1, 20, 4, 0x16110f, 0.6).setDepth(44);
     this.eshots.push(shot);
   }
@@ -184,7 +185,7 @@ export default class Level extends Phaser.Scene {
 
   killEnemy(e) {
     if (e.dead) return;
-    e.dead = true; state.score += 50;
+    e.dead = true; state.score += 50; this.chatter.speak(e, 'defeat');
     this.particles(e.x, e.y - 20, 0xffffff, 6, 120);
     this.dropGold(e.x, e.y - 24);
     const r = Math.random();
@@ -261,6 +262,7 @@ export default class Level extends Phaser.Scene {
     this.updateLevel(dt);
     this.updateAmbient(dt);
     this.enemies.forEach((e) => { if (!e.dead) e.update(dt); });
+    this.chatter.update();
     this.enemies = this.enemies.filter((e) => {
       const cam = this.cameras.main;
       const far = this.L.type === 'h' ? e.x < cam.scrollX - 120 : e.y > cam.scrollY + 420;
@@ -399,7 +401,6 @@ export default class Level extends Phaser.Scene {
     if (!g) return;
     if (Math.abs(g.x - h.x) < 90 && Math.abs(g.y - h.y) < 60) { g.spr.destroy(); return; }
     this.enemies.push(g);
-    if (!this.shouted || Math.random() < 0.12) { this.shouted = true; this.say(g.x, g.y - 70, SHOUT, 2.4, '#FFFFFF', false, g); }
   }
 
   updateBubbles(dt) {
@@ -445,7 +446,7 @@ export default class Level extends Phaser.Scene {
       s.vy += s.grav * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.spr.rotation += s.spin * dt;
       s.spr.setPosition(Math.round(s.x), Math.round(s.y));
       const bx = box({ x: s.x, y: s.y + s.h / 2, w: s.w, h: s.h });
-      if (h.alive && overlap(bx, h.box)) { h.hurt(2); this.killShot(s); return false; }
+      if (h.alive && overlap(bx, h.box)) { const was = h.inv; h.hurt(2); if (was <= 0 && s.owner) this.chatter.speak(s.owner, 'heroHit'); this.killShot(s); return false; }
       if (s.breakY !== undefined && s.y >= s.breakY) { sfx.burst(); this.killShot(s); return false; }
       const floor = this.L.floorY;
       if (floor && s.y >= floor - 3) { this.killShot(s); return false; }

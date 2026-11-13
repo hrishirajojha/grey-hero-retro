@@ -15,7 +15,10 @@ export function makeGoon(s, x, y, kind = 'goon', opts = {}) {
         const d = h.x - this.x;
         if (Math.abs(d) > 6) this.vx = Math.sign(d) * this.speed;
         this.jumpT -= dt;
-        if ((this.jumpT <= 0 && Math.random() < 0.4) || this.blocked) { this.vy = -300; this.jumpT = 1.5 + Math.random() * 2; }
+        if ((this.jumpT <= 0 && Math.random() < 0.4) || this.blocked) {
+          this.vy = -300; this.jumpT = 1.5 + Math.random() * 2;
+          if (Math.abs(d) < 140) s.chatter.speak(this, 'attack');
+        }
         else if (this.jumpT <= 0) this.jumpT = 1 + Math.random() * 1.5;
         // Don't walk off into water/gaps unless chasing downward in the mill
         if (s.L.type !== 'v') {
@@ -29,7 +32,7 @@ export function makeGoon(s, x, y, kind = 'goon', opts = {}) {
       if (this.y > s.L.deathY) { this.dead = true; s.splash(this.x, s.L.deathY); }
       spr.setPosition(Math.round(this.x), Math.round(this.y)).setFlipX(this.vx < 0 || (this.vx === 0 && h.x < this.x));
       if (!this.onGround) { spr.anims.stop(); spr.setTexture(`${kind}_jump`); } else if (!spr.anims.isPlaying) spr.play(`${kind}_run`);
-      if (h.alive && overlap(box(this), h.box) && this.life > 0.3) h.hurt(2);
+      if (h.alive && overlap(box(this), h.box) && this.life > 0.3) { const was = h.inv; h.hurt(2); if (was <= 0) s.chatter.speak(this, 'heroHit'); }
     },
     hit(dmg) { this.hp -= dmg; flash(spr); if (this.hp <= 0) s.killEnemy(this); },
   };
@@ -53,7 +56,8 @@ export function makeCrateGoon(s, def) {
         if (!this.thrown && this.t < 0.7) {
           this.thrown = true; spr.setTexture('crategoon_throw');
           const dx = h.x - this.x; const flight = 1.0;
-          s.spawnEnemyShot('spanner', this.x, crateTop - 30, Math.max(-150, Math.min(150, dx / flight)), -250, { grav: 500, spin: 14 });
+          s.spawnEnemyShot('spanner', this.x, crateTop - 30, Math.max(-150, Math.min(150, dx / flight)), -250, { grav: 500, spin: 14, owner: this });
+          s.chatter.speak(this, 'attack');
         }
         if (this.t <= 0) { this.st = 'lower'; this.t = 0.18; }
       } else if (this.st === 'lower' && this.t <= 0) { this.st = 'hidden'; this.t = 1.3 + Math.random() * 1.0; spr.setTexture('crategoon_stand'); }
@@ -63,7 +67,7 @@ export function makeCrateGoon(s, def) {
       spr.setCrop(0, 0, 34, Math.max(0, def.y - (Math.round(this.y) - 54)));
     },
     hittable() { return this.st === 'up' || this.st === 'rise'; },
-    hit(dmg) { this.hp -= dmg; flash(spr); if (this.hp <= 0) s.killEnemy(this); },
+    hit(dmg) { this.hp -= dmg; flash(spr); if (this.hp <= 0) s.killEnemy(this); else s.chatter.speak(this, 'hit'); },
   };
   // hitbox only the exposed part above crate
   Object.defineProperty(e, 'box', { get() { return { l: this.x - 7, r: this.x + 7, t: this.y - 50, b: crateTop }; } });

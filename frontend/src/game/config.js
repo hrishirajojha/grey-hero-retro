@@ -13,10 +13,10 @@ export const TITLE_FONT = '"Rozha One"';
 
 export const LEVEL_NAMES = ['DOCK 7', 'LOCAL TRAIN', 'TEXTILE MILL', 'MIRROR DEN'];
 export const STORY = [
-  'Bombay. Today.\n\nThe smugglers thought he had retired.\n\nThey thought wrong.',
+  'Bombay. They thought he had retired.\n\nThey thought wrong.',
   'The gold is moving by train.\n\nSo is he.',
-  'They ran up the old mill.\n\nHe takes the stairs.\n\nAnd the ladders.',
-  'Seth Kaalidas.\n\nForty years of crime.\n\nOne last meeting.',
+  'They ran up the old mill.\n\nHe takes the ladders.',
+  'Seth Kaalidas. Forty years of crime.\n\nOne last meeting.',
 ];
 
 export const state = { score: 0, lives: 3, level: 0, levelStartScore: 0, bossHP: null, bossPhaseHP: null };

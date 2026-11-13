@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { txt, title, menu, C, N, state, pad, getHi, saveHi, STORY, newGame, isTouch } from '../config';
 import { Edges } from '../input';
+import { savePoster } from '../poster';
 import { sfx, playMusic, stopMusic, toggleMute, isMuted } from '../audio';
 
 const hint = (s, y = 256) => {
@@ -31,12 +32,13 @@ export class Story extends Phaser.Scene {
   }
   update(_t, dms) {
     const E = this.edges.poll();
-    if (E.start || E.fire || E.jump) this.advance();
+    if (E.any) this.advance();
     if (this.n < this.full.length) {
       this.acc += dms;
-      while (this.acc > 45 && this.n < this.full.length) { this.acc -= 45; this.n += 1; if (this.full[this.n - 1] !== ' ' && this.full[this.n - 1] !== '\n') sfx.tick(); }
+      while (this.acc > 30 && this.n < this.full.length) { this.acc -= 30; this.n += 1; if (this.full[this.n - 1] !== ' ' && this.full[this.n - 1] !== '\n') sfx.tick(); }
       this.t.setText(this.full.slice(0, this.n));
-    } else { this.doneT += dms; if (this.doneT > 2600) this.advance(); }
+    }
+    this.doneT += dms; if (this.doneT > 2500 && this.n >= this.full.length) this.advance();
   }
 }
 
@@ -55,8 +57,8 @@ export class Clear extends Phaser.Scene {
     L(136, 'LIVES', `${state.lives}`, C.rani);
     this.sc = txt(this, 458, 168, pad(state.score - this.d.bonus), 16, C.marigold).setOrigin(1, 0);
     txt(this, 230, 172, 'SCORE', 8, C.paper);
-    this.tweens.addCounter({ from: state.score - this.d.bonus, to: state.score, duration: 900, onUpdate: (tw) => this.sc.setText(pad(tw.getValue())) });
-    this.time.delayedCall(2300, () => this.scene.start('Story', { i: this.d.level + 1 }));
+    this.tweens.addCounter({ from: state.score - this.d.bonus, to: state.score, duration: 700, onUpdate: (tw) => this.sc.setText(pad(tw.getValue())) });
+    this.time.delayedCall(1500, () => this.scene.start('Story', { i: this.d.level + 1 }));
   }
 }
 
@@ -87,7 +89,7 @@ export class GameOver extends Phaser.Scene {
 
 export class End extends Phaser.Scene {
   constructor() { super('End'); }
-  init(d) { this.debug = !!(d && d.debug); }
+  init(d) { this.debug = !!(d && d.debug); this.busy = false; }
   create() {
     this.edges = new Edges(); if (!this.debug) saveHi(state.score);
     this.add.image(0, 0, 'sunburst').setOrigin(0);
@@ -100,10 +102,10 @@ export class End extends Phaser.Scene {
     txt(this, 22, 134, pad(state.score), 16, C.red, { stroke: C.black, strokeThickness: 3 });
     txt(this, 22, 164, 'HIGH SCORE', 8, C.black, s);
     txt(this, 22, 178, pad(getHi()), 8, C.red, s);
-    this.m = menu(this, [{ label: 'PLAY AGAIN', cb: () => { newGame(); this.scene.start('Story', { i: 0 }); } }, { label: 'SHARE SCORE', cb: () => this.share() }], 458, 132, 20, 1);
+    this.m = menu(this, [{ label: 'PLAY AGAIN', cb: () => { newGame(); this.scene.start('Story', { i: 0 }); } }, { label: 'SHARE SCORE', cb: () => this.share() }, { label: 'SAVE POSTER', cb: () => this.poster() }], 458, 126, 20, 1);
     this.m.texts.forEach((t) => t.setBackgroundColor(C.black));
     txt(this, 240, 264, 'Made with Emergent', 8, C.black, { stroke: C.paper, strokeThickness: 2 }).setOrigin(0.5);
-    this.toast = txt(this, 458, 182, '', 8, C.black, { backgroundColor: C.marigold, padding: { x: 3, y: 3 } }).setOrigin(1, 0.5).setVisible(false);
+    this.toast = txt(this, 458, 192, '', 8, C.black, { backgroundColor: C.marigold, padding: { x: 3, y: 3 } }).setOrigin(1, 0.5).setVisible(false);
     playMusic('title'); sfx.clear();
   }
   async share() {
@@ -115,6 +117,10 @@ export class End extends Phaser.Scene {
     try { await navigator.clipboard.writeText(text); this.showToast('COPIED!'); } catch (e) {
       const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); this.showToast('COPIED!');
     }
+  }
+  async poster() {
+    if (this.busy) return; this.busy = true;
+    try { const r = await savePoster(this, state.score, getHi()); if (r === 'saved') this.showToast('POSTER SAVED!'); else if (r === 'shared') this.showToast('SHARED!'); } finally { this.busy = false; }
   }
   showToast(s) { this.toast.setText(s).setVisible(true); this.time.delayedCall(1600, () => this.toast.setVisible(false)); }
   update() {

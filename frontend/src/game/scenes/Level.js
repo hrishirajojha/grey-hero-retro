@@ -8,7 +8,7 @@ import { makeTruck, makeSeth } from '../bosses';
 import { box, overlap, groundBelow, pointInSolid, moveBody } from '../physics';
 import { Edges, snapshot } from '../input';
 import { sfx, playMusic, stopMusic, toggleMute } from '../audio';
-import { state, bus, LEVEL_NAMES, txt, C, N, FONT } from '../config';
+import { state, bus, LEVEL_NAMES, txt, title, C, N, FONT } from '../config';
 
 const SPEED = { dhish: 250, spread: 250, pierce: 310 };
 
@@ -22,9 +22,9 @@ export default class Level extends Phaser.Scene {
     this.solids = L.solids; this.ladders = L.ladders;
     L.crateGoons.forEach((d) => { for (let i = 0; i < d.h; i += 1) { const c = { x: d.x - 12, y: d.y - 24 * (i + 1), w: 24, h: 24, kind: 'crate' }; L.solids.push(c); } });
     Object.assign(this, {
-      enemies: [], bubbles: [], eshots: [], pickups: [], fx: [], says: [], warns: [], energy: 10, drainT: 4, power: null, powerT: 0,
+      enemies: [], bubbles: [], eshots: [], pickups: [], fx: [], says: [], warns: [], energy: 10, drainT: 3, power: null, powerT: 0,
       ambT: 2, cleared: false, boss: null, truck: null, seth: null, rightWall: null, sparkleT: 0, golds: 0, shouted: false,
-      wireT: 4, wire: null, wireWarn: 0, aiJumpT: 0, aiPrev: false, time0: 0, shakeT: 0,
+      frozen: false, wireT: 4, wires: 0, wire: null, wireWarn: 0, aiJumpT: 0, aiPrev: false, time0: 0, shakeT: 0,
       duckTxt: null, vadaT: undefined, truckVada: false, lastCam: 0,
     });
     this.edges = new Edges();
@@ -206,7 +206,7 @@ export default class Level extends Phaser.Scene {
     if (L.type === 'v') L.checkpoints.forEach((c) => { if (c.y >= h.minY - 1) cp = c; });
     if (this.truck) cp = { x: L.bossX + 60, y: ROOF_Y };
     h.revive(cp.x, cp.y);
-    this.energy = 10; this.drainT = 4;
+    this.energy = 10; this.drainT = 3;
     this.clearEnemyShots();
     this.enemies.forEach((e) => { if (e.type === 'goon' && Math.abs(e.x - cp.x) < 160 && Math.abs(e.y - cp.y) < 120) { e.dead = true; this.particles(e.x, e.y - 20, 0xffffff, 4); } });
     if (L.type === 'h') this.cameras.main.scrollX = Phaser.Math.Clamp(cp.x - 100, this.truck ? L.bossX : 0, L.width - 480);
@@ -229,6 +229,27 @@ export default class Level extends Phaser.Scene {
     });
   }
 
+  // Poster-style freeze-frame: Seth flies out of the shattered mirror
+  freezeFrame(x, by) {
+    this.frozen = true; this.boss = null;
+    let d = 300;
+    const add = (o) => { o.setScrollFactor(0).setDepth(d); d += 1; return o; };
+    this.cameras.main.flash(200, 255, 255, 255); this.cameras.main.shake(300, 0.015);
+    sfx.boom(); buzz([100, 50, 200]);
+    add(this.add.image(0, 0, 'sunburst').setOrigin(0));
+    add(this.add.image(0, 0, 'grain').setOrigin(0).setAlpha(0.5));
+    add(this.add.image(x, 30, 'mirrorBroken').setOrigin(0.5, 0));
+    for (let i = 0; i < 16; i += 1) {
+      const sh = add(this.add.image(x + (Math.random() - 0.5) * 40, 90 + (Math.random() - 0.5) * 60, 'shard').setScale(2).setAngle(Math.random() * 360));
+      this.tweens.add({ targets: sh, x: sh.x + (Math.random() - 0.5) * 220, y: sh.y + (Math.random() - 0.3) * 160, angle: sh.angle + 90, duration: 450, ease: 'Cubic.out' });
+    }
+    const seth = add(this.add.image(x, by, 'boss', 1).setOrigin(0.5, 1));
+    this.tweens.add({ targets: seth, x: 350, y: 272, scale: 2, angle: 24, duration: 420, ease: 'Cubic.out' });
+    add(this.add.image(96, 266, 'hero', 'hero_victory_big').setOrigin(0.5, 1));
+    const t = add(title(this, 240, 62, 'DHISHKYAON!', 56, C.marigold, C.red).setScale(2.6).setAlpha(0));
+    this.tweens.add({ targets: t, scale: 1, alpha: 1, delay: 200, duration: 260, ease: 'Back.out' });
+  }
+
   pause() { this.scene.pause(); this.scene.get('HUD').setPaused(true); }
 
   // ---------- demo AI ----------
@@ -246,6 +267,7 @@ export default class Level extends Phaser.Scene {
   // ---------- main loop ----------
   update(_t, dms) {
     const dt = Math.min(dms / 1000, 1 / 30);
+    if (this.frozen) return;
     let E = this.edges.poll();
     let I = snapshot();
     if (this.demo) { I = this.ai(dt); E = { jump: I.jump && !this.aiPrev }; this.aiPrev = I.jump; }
@@ -280,7 +302,7 @@ export default class Level extends Phaser.Scene {
   updateEnergy(dt) {
     if (this.demo || this.cleared || !this.hero.alive) return;
     this.drainT -= dt;
-    if (this.drainT <= 0) { this.drainT = 4; this.energy -= 1; if (this.energy <= 0) { this.energy = 0; this.hero.die(); } }
+    if (this.drainT <= 0) { this.drainT = 3; this.energy -= 1; if (this.energy <= 0) { this.energy = 0; this.hero.die(); } }
   }
 
   updateCamera(dt) {
@@ -327,7 +349,8 @@ export default class Level extends Phaser.Scene {
       if (this.wireT <= 0 && !this.wire && this.wireWarn <= 0) {
         const car = this.L.cars.find((c) => h.x >= c.x && h.x <= c.x + c.w);
         const gapAhead = car ? car.x + car.w - h.x : 0;
-        if (car && gapAhead > 190 && h.x - car.x > 40 && car.x + car.w < this.L.bossX) { this.wireWarn = 1.3; sfx.buzz(); } else this.wireT = 0.4;
+        if (this.wires >= 4) this.wireT = 999;
+        else if (car && gapAhead > 190 && h.x - car.x > 40 && car.x + car.w < this.L.bossX) { this.wireWarn = 1.3; this.wires += 1; sfx.buzz(); } else this.wireT = 0.4;
       }
     }
     if (this.wireWarn > 0) {
@@ -338,7 +361,7 @@ export default class Level extends Phaser.Scene {
       g.fillStyle(on ? N.marigold : N.red).fillTriangle(x + 8, y + 10, x + 24, y + 10, x + 16, y + 19).fillRect(x + 13, y + 3, 6, 7);
       if (!this.duckTxt) this.duckTxt = txt(this, 0, 0, 'DUCK!', 8, C.marigold).setDepth(62);
       this.duckTxt.setPosition(x - 44, y + 7).setVisible(on);
-      if (this.wireWarn <= 0) { this.wire = { x: cam.scrollX + 500 }; this.duckTxt.setVisible(false); this.wireT = 4.2 + Math.random() * 2; }
+      if (this.wireWarn <= 0) { this.wire = { x: cam.scrollX + 500 }; this.duckTxt.setVisible(false); this.wireT = 6.5 + Math.random() * 1.5; }
     }
     if (this.wire) {
       const w = this.wire; w.x -= 360 * dt;
@@ -377,7 +400,7 @@ export default class Level extends Phaser.Scene {
     if (this.ambT > 0) return;
     const L = this.L; const cam = this.cameras.main; const h = this.hero;
     this.ambT = L.ambient * (0.7 + Math.random() * 0.6);
-    if (this.enemies.filter((e) => e.type === 'goon').length >= 4 || !h.alive) return;
+    if (this.enemies.filter((e) => !e.dead && e.x > cam.scrollX - 20 && e.x < cam.scrollX + 500 && e.y > cam.scrollY - 40 && e.y < cam.scrollY + 300).length >= 4 || !h.alive) return;
     let g = null;
     if (L.kind === 'dock') {
       if (cam.scrollX > L.width - 640) return;

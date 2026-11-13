@@ -14,9 +14,9 @@ export function makeTruck(s) {
   const T = {
     x: bx + 700, tx: bx + 272, top: ROOF_Y - 18 - 58, t: 0, throwT: 2.2, dead: false, deadT: 0,
     spr: s.add.image(bx + 700, 0, 'truck').setOrigin(0, 0).setDepth(16),
-    wheels: [40, 100, 168].map((ox) => ({ ox, hp: 10, alive: true, spr: s.add.image(0, 0, 'wheel').setDepth(17) })),
+    wheels: [40, 100, 168].map((ox) => ({ ox, hp: 6, alive: true, spr: s.add.image(0, 0, 'wheel').setDepth(17) })),
   };
-  const maxHP = 30;
+  const maxHP = 18;
   s.boss = { name: 'GOLD TANKER', get hp() { return T.wheels.reduce((a, w) => a + Math.max(0, w.hp), 0); }, max: maxHP };
   s.rightWall = bx + 255;
   s.say(bx + 120, ROOF_Y - 70, 'CROUCH + FIRE AT THE WHEELS!', 3, '#F2A71B');
@@ -68,12 +68,12 @@ export function makeTruck(s) {
     for (let i = 0; i < 16; i += 1) {
       s.time.delayedCall(300 + i * 40, () => s.dropGold(T.x + 40 + Math.random() * 120, T.top + 20, -40 - Math.random() * 220, -200 - Math.random() * 180));
     }
-    s.time.delayedCall(4200, () => s.levelClear());
+    s.time.delayedCall(3400, () => s.levelClear());
   }
   return T;
 }
 
-const MX = [64, 178, 302, 416]; const MTOP = 30; const MAX = 20;
+const MX = [64, 178, 302, 416]; const MTOP = 30; const MAX = 13; const TH = [10, 7, 4];
 const TAUNTS = ['You should be at home, old man!', 'Your time is over!', 'Nobody remembers you!', 'Aaina jhooth nahi bolta... par main bolta hoon!',
   'Kaunsa wala asli hai? Guess karo!', 'Mera sona, mera sheher!', 'Chalis saal se yeh dhanda chal raha hai!'];
 const PHASE_TAUNT = { 2: 'Ab gussa aa raha hai!', 3: 'Yeh mumkin nahi!' };
@@ -88,7 +88,7 @@ export function makeSeth(s) {
   });
   s.boss = { name: 'SETH KAALIDAS', get hp() { return B.hp; }, max: MAX };
   const intact = () => B.mirrors.filter((m) => !m.broken);
-  const broken = (startHP <= 15) + (startHP <= 10) + (startHP <= 5);
+  const broken = TH.filter((th) => startHP <= th).length;
   for (let k = 0; k < broken; k += 1) shatter(true);
   B.real = intact()[1 % intact().length].i;
 
@@ -104,8 +104,8 @@ export function makeSeth(s) {
     if (opts.length) B.real = opts[Math.floor(Math.random() * opts.length)].i;
     intact().forEach((m) => { m.img.setAlpha(0); s.tweens.add({ targets: m.img, alpha: 1, duration: 260 }); });
   }
-  B.phase = () => (B.hp > 15 ? 1 : B.hp > 10 ? 2 : 3);
-  B.phaseStartHP = () => [MAX, 15, 10][B.phase() - 1];
+  B.phase = () => (B.hp > TH[0] ? 1 : B.hp > TH[1] ? 2 : 3);
+  B.phaseStartHP = () => [MAX, TH[0], TH[1]][B.phase() - 1];
 
   B.update = (dt) => {
     B.t += dt; B.inv -= dt;
@@ -162,7 +162,7 @@ export function makeSeth(s) {
       if (B.inv > 0) return { target: m, solid: true };
       const before = B.hp; B.hp -= 1; B.inv = 0.6; state.score += 100;
       m.img.setTintFill(0xffffff);
-      [15, 10, 5].forEach((th) => { if (before > th && B.hp <= th) shatter(false); });
+      TH.forEach((th) => { if (before > th && B.hp <= th) shatter(false); });
       if (B.hp <= 0) { defeat(); return { target: m, solid: true }; }
       swap();
       return { target: m, solid: true };
@@ -181,7 +181,9 @@ export function makeSeth(s) {
       }));
       s.time.delayedCall(800, () => { s.cameras.main.flash(500, 255, 255, 255); s.cameras.main.shake(700, 0.02); s.shards(240, 120, 60); sfx.boom(); });
     });
-    s.time.delayedCall(2400, () => s.levelClear(true));
+    const realX = B.mirrors[B.real].x;
+    s.time.delayedCall(1800, () => s.freezeFrame(realX, MTOP + 118));
+    s.time.delayedCall(3300, () => s.levelClear(true));
   }
   return B;
 }

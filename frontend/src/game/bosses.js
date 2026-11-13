@@ -217,7 +217,7 @@ export function makeSeth(s) {
   function defeat() {
     B.dead = true; B.hp = 0; s.clearEnemyShots(); state.score += 5000; state.bossPhaseHP = null;
     s.hero.inv = 99;
-    stopVoice(); s.say(s.hero.x, s.hero.y - 74, 'DHISHKYAON!', 2.4, '#F2A71B', true);
+    stopVoice(); s.endBarks(); s.say(s.hero.x, s.hero.y - 74, 'DHISHKYAON!', 2.4, '#F2A71B', true);
     s.time.delayedCall(900, () => {
       B.mirrors.forEach((m, k) => s.time.delayedCall(k * 180, () => {
         if (!m.broken) { m.frame.setTexture('mirrorBroken'); m.broken = true; }

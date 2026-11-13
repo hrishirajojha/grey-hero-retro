@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test of the hero voice barks (Playwright + window.__DHISH debug API, Math.random stubbed). Working: level-start bubble 'Deviyon aur sajjanon…' (fired at time0≈2.06s, after the STAGE banner, .bark=true, lasts 2.2s); forced 25% goon kill shows 'SAAT CRORE!' (3.6s) and its voice keeps voiceBusy set, so later barks are refused; 3 kills inside 2s show 'Computer ji, lock kiya jaaye!'; a chai pickup sets power=spread and shows the same line; the 5s cooldown works (bark refused at 0.5s and 2s after the last one); a kheer bubble blocks barks; no bark is allowed while a Seth taunt (.taunt) is on screen; bark is refused after levelClear and the Clear scene's poster dialogue still plays; Seth defeat shows DHISHKYAON, then the freeze frame, then the End card; attract/demo mode ran about 40s with no barks; all 5 voice mp3s are requested at page load and return 200; no page errors. One visual issue: a bark bubble that is already on screen is not removed when Seth is defeated, so it overlaps the DHISHKYAON bubble.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "bosses.js defeat()", "issue": "defeat() calls stopVoice() but does not remove bark bubbles still in lv.says. A 'SAAT CRORE!' or 'Computer ji…' bubble shown just before the final hit stays on screen and visibly overlaps the hero 'DHISHKYAON!' bubble (seen in a screenshot). The test bubble was forced, but the same thing can happen in real play, e.g. a chai/reel pickup bark in the boss arena just before the final hit.", "selector": "Level.says (s.bark)", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Level 1 dock", "issues": ["The bark bubble above the hero partly covers the '+100' score popup and gold fx (cosmetic)"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "In bosses.js defeat() (and ideally in Level.levelClear/freezeFrame), destroy or expire bark bubbles: this.says.filter(s => s.bark).forEach(s => s.life = 0) or equivalent, so they never overlap DHISHKYAON",
+    "Optional: make the Seth taunt skip while a bark bubble exists (this.says.some(s => s.bark)). Text-only barks do not set voiceBusy, so a taunt can currently appear while a text bark is still on screen (the bubbles sit in different places)"
+  ],
+  "critical_code_review_comments": [
+    "On Seth level go(3), the first taunt fires at about 2.0s and the start bark at 2.1s, so the 'Deviyon aur sajjanon…' bark is always refused on the boss level. This follows the rules, but means no start bark ever plays there.",
+    "In killEnemy, the combo branch runs before the saat branch, so the 3rd kill can never roll SAAT. Fine as designed.",
+    "Mute: voice goes through master gain, so mute is respected. The text bubble still shows when muted, as intended."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "95%"},
+  "seed_data_creation": "none",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Debug: lv=window.__DHISH.game.scene.getScene('Level'). Goons only spawn after the hero walks right (hold ArrowRight ~2.5s) and you set lv.ambT=0. Set lv.hero.inv=99 to survive. Defeat Seth: s=lv.seth; s.inv=0; s.hp=1; s.bubbleHit({box:{l:m.x-5,r:m.x+5,t:80,b:90}}) with m=s.mirrors[s.real]. Headless runs game time slower than wall time, so poll lv.time0 instead of using fixed waits."
+}

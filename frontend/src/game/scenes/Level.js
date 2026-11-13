@@ -65,6 +65,8 @@ export default class Level extends Phaser.Scene {
     return true;
   }
 
+  endBarks() { this.says.forEach((s) => { if (s.bark) s.life = 0; }); }
+
   banner() {
     const t1 = txt(this, 240, 110, `STAGE ${this.idx + 1}`, 8, C.marigold).setOrigin(0.5).setScrollFactor(0).setDepth(200);
     const t2 = this.add.text(240, 132, LEVEL_NAMES[this.idx], { fontFamily: '"Rozha One"', fontSize: '28px', color: C.paper, stroke: C.red, strokeThickness: 4, shadow: { offsetX: 2, offsetY: 2, color: C.black, fill: true, stroke: true } }).setOrigin(0.5).setScrollFactor(0).setDepth(200);
@@ -240,7 +242,7 @@ export default class Level extends Phaser.Scene {
 
   levelClear(final = false) {
     if (this.cleared || this.demo) return;
-    stopVoice(); this.cleared = true; this.hero.state = 'won'; this.hero.inv = 99; this.hero.spr.setVisible(true);
+    stopVoice(); this.endBarks(); this.cleared = true; this.hero.state = 'won'; this.hero.inv = 99; this.hero.spr.setVisible(true);
     stopMusic(); sfx.clear();
     this.clearEnemyShots();
     const next = () => {

@@ -133,12 +133,15 @@ function reel() {
   R(x, '#2A2A30', 7, 7, 2, 2); R(x, '#D8D8E0', 4, 3, 2, 1);
   return outline(c);
 }
-function vadapav() {
-  const [c, x] = mk(18, 15);
-  ell(x, 9, 5, 7, 4, '#D8964A'); R(x, '#F0C070', 5, 3, 5, 1); R(x, '#F0C070', 4, 4, 2, 1);
-  R(x, '#4A9A3A', 2, 8, 14, 1); R(x, '#9A6A1A', 2, 9, 14, 2); R(x, C.red, 4, 9, 2, 1); R(x, C.red, 11, 10, 2, 1);
-  ell(x, 9, 12, 7, 2, '#C07A30');
-  line(x, 12, 1, 16, 0, '#3A8A2A', 1);
+// Brass bowl of kheer with chopped nuts and a rising steam wisp (f = wisp frame)
+function kheer(f) {
+  const [c, x] = mk(16, 16);
+  (f ? [[8, 0], [7, 1], [8, 2], [7, 3]] : [[7, 1], [8, 2], [7, 3], [8, 4]]).forEach(([a, b]) => R(x, 'rgba(255,255,255,0.75)', a, b, 1, 1));
+  for (let y = 9; y < 14; y += 1) { const i = Math.floor((y - 9) / 2) + 1; R(x, '#C88A2A', i, y, 16 - i * 2, 1); R(x, '#F2C14E', i + 1, y, 2, 1); }
+  R(x, '#8A5A14', 3, 13, 10, 1); R(x, '#8A5A14', 5, 14, 6, 1);
+  ell(x, 8, 8, 6, 1, '#FFF4DC'); R(x, '#EADBB8', 3, 9, 10, 1);
+  R(x, '#7CC04A', 5, 8, 1, 1); R(x, '#7CC04A', 10, 7, 1, 1); R(x, '#7CC04A', 8, 9, 1, 1);
+  R(x, '#D8A060', 7, 7, 1, 1); R(x, '#D8A060', 11, 8, 1, 1); R(x, '#D8A060', 4, 8, 1, 1);
   return outline(c);
 }
 function gold(w = 14, h = 8) {
@@ -367,7 +370,7 @@ export function buildArt(scene) {
   add('b_spread_R', bubble('DHISHKYAON!', C.rani, 1)); add('b_spread_L', bubble('DHISHKYAON!', C.rani, -1));
   add('b_pierce_R', bubble('THAAIN!', C.lteal, 1)); add('b_pierce_L', bubble('THAAIN!', C.lteal, -1));
   Object.entries(GV).forEach(([k, v]) => Object.keys(LEGS).forEach((p) => add(`${k}_${p}`, goonFrame(p, v))));
-  add('chai0', chai(0)); add('chai1', chai(1)); add('reel', reel()); add('vadapav', vadapav()); add('gold', gold()); add('goldbar', gold(18, 9));
+  add('chai0', chai(0)); add('chai1', chai(1)); add('reel', reel()); add('kheer0', kheer(0)); add('kheer1', kheer(1)); add('gold', gold()); add('goldbar', gold(18, 9));
   add('crate', crate()); add('burst', burst()); add('car', trainCar()); add('truck', truck()); add('wheel', wheel()); add('bigwheel', bigWheel());
   add('mirror', mirror(false)); add('mirrorBroken', mirror(true));
   add('bg_dock_sky', bgDockSky()); add('bg_dock_far', bgDockFar()); add('bg_dock_mid', bgDockMid()); add('water', water()); add('plank', plank()); add('gate', gate());

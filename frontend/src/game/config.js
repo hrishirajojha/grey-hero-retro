@@ -21,6 +21,16 @@ export const STORY = [
 
 export const state = { score: 0, lives: 3, level: 0, levelStartScore: 0, bossHP: null, bossPhaseHP: null, runTime: 0, fullRun: false };
 export const bus = new Phaser.Events.EventEmitter();
+export const ui = { shareOpen: false };
+
+// Small "Built with Emergent" link badge (opens emergent.sh in a new tab)
+export function badge(scene, x, y, ox = 0.5, oy = 0.5) {
+  const t = scene.add.text(x, y, 'Built with Emergent', { fontFamily: FONT, fontSize: '8px', color: C.paper, backgroundColor: C.black, padding: { x: 4, y: 3 } }).setOrigin(ox, oy).setDepth(40).setAlpha(0.8);
+  t.setInteractive({ useHandCursor: true })
+    .on('pointerover', () => t.setAlpha(1)).on('pointerout', () => t.setAlpha(0.8))
+    .on('pointerup', () => { if (!ui.shareOpen) window.open('https://emergent.sh', '_blank', 'noopener'); });
+  return t;
+}
 
 export const getHi = () => parseInt(localStorage.getItem('dhishkyaon_hi') || '0', 10);
 export const saveHi = (s) => { if (s > getHi()) localStorage.setItem('dhishkyaon_hi', String(s)); };
@@ -54,11 +64,11 @@ export function menu(scene, items, x, y, gap = 16, align = 0, compact = false) {
   let sel = 0;
   if (isTouch() && !compact && gap < 34) { y -= ((items.length - 1) * (34 - gap)) / 2; gap = 34; }
   const texts = items.map((it, i) => {
-    const t = txt(scene, x, y + i * gap, it.label, 8, C.paper).setOrigin(align, 0.5).setDepth(30).setPadding(4, 4, 4, 4);
+    const t = txt(scene, it.x ?? x, it.y ?? y + i * gap, it.label, 8, C.paper).setOrigin(align, 0.5).setDepth(30).setPadding(4, 4, 4, 4);
     const hh = Math.max(16, Math.min(34, gap));
     t.setInteractive({ hitArea: new Phaser.Geom.Rectangle(-24, t.height / 2 - hh / 2, t.width + 48, hh), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
     t.on('pointerover', () => { sel = i; draw(); });
-    t.on('pointerup', () => it.cb());
+    t.on('pointerup', () => { if (!ui.shareOpen) it.cb(); });
     return t;
   });
   const arrow = txt(scene, 0, 0, '>', 8, C.marigold).setOrigin(1, 0.5).setDepth(30);

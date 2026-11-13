@@ -108,7 +108,7 @@ export class HowTo extends Phaser.Scene {
 
   pickupsPage() {
     const c = this.add.container(0, 0); const g = this.add.graphics(); c.add(g);
-    const P = [['chai0', 'Triple punch!', C.rani], ['reel', 'Punch through goons', C.lteal], ['vadapav', 'Refills energy', C.paper], ['gold', '+100 points', C.marigold]];
+    const P = [['chai0', 'Triple punch!', C.rani], ['reel', 'Punch through goons', C.lteal], ['kheer0', 'Refills energy', C.paper], ['gold', '+100 points', C.marigold]];
     P.forEach(([k, s, col], i) => {
       const x = i % 2 ? 258 : 34; const y = i < 2 ? 60 : 102;
       c.add(this.add.image(x, y, k).setScale(2));
@@ -117,7 +117,7 @@ export class HowTo extends Phaser.Scene {
     g.fillStyle(0x3a2e2a).fillRect(16, 126, 448, 2);
     // energy bar icon
     for (let i = 0; i < 10; i += 1) g.fillStyle(i < 3 ? N.red : i < 6 ? N.marigold : 0x7ac84a).fillRect(16 + i * 4, 144, 3, 12);
-    c.add(T(this, 66, 150, 'Energy runs down. Eat vada pav!', 10, C.paper));
+    c.add(T(this, 66, 150, 'Energy runs down. Eat kheer!', 10, C.paper));
     // train wire icon
     g.fillStyle(0x6a6a72).fillRect(18, 166, 36, 4);
     g.fillStyle(0xfff27a).fillRect(34, 170, 4, 20).fillStyle(0xffffff).fillRect(35, 170, 2, 20);

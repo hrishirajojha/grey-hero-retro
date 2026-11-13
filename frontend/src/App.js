@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import '@/App.css';
 import { setTouch } from '@/game/input';
-import { bus, isTouch } from '@/game/config';
+import { bus, isTouch, ui } from '@/game/config';
 
 // Stop the browser from zooming, scrolling or opening menus during play
 function useNoGestures() {
@@ -13,7 +13,7 @@ function useNoGestures() {
     document.addEventListener('dblclick', block, opts);
     document.addEventListener('contextmenu', block, opts);
     let last = 0;
-    const noDoubleTap = (e) => { const t = Date.now(); if (t - last < 320 && e.cancelable && !e.target.closest('button')) e.preventDefault(); last = t; };
+    const noDoubleTap = (e) => { const t = Date.now(); if (t - last < 320 && e.cancelable && !e.target.closest('button, a')) e.preventDefault(); last = t; };
     document.addEventListener('touchend', noDoubleTap, opts);
     return () => { ['touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach((n) => document.removeEventListener(n, block, opts)); document.removeEventListener('touchend', noDoubleTap, opts); };
   }, []);
@@ -116,6 +116,38 @@ function FullscreenButton() {
   );
 }
 
+// Desktop / no Web Share fallback: WhatsApp, X and Copy link
+function SharePanel() {
+  const [data, setData] = useState(null); const [copied, setCopied] = useState(false);
+  useEffect(() => { const f = (d) => { setCopied(false); setData(d); }; bus.on('share', f); return () => bus.off('share', f); }, []);
+  useEffect(() => {
+    if (!data) return undefined;
+    const k = (e) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  });
+  if (!data) return null;
+  const close = () => { setData(null); setTimeout(() => { ui.shareOpen = false; }, 80); };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(data.url); } catch (_) {
+      const ta = document.createElement('textarea'); ta.value = data.url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    setCopied(true);
+  };
+  const q = encodeURIComponent(data.text);
+  const stop = (e) => e.stopPropagation();
+  return (
+    <div className="share-bg" data-testid="share-panel-backdrop" onPointerDown={stop} onPointerUp={(e) => { stop(e); if (e.target === e.currentTarget) close(); }}>
+      <div className="share" data-testid="share-panel" role="dialog" aria-label="Share">
+        <p className="share-h">SHARE</p>
+        <a className="share-b wa" data-testid="share-whatsapp-link" href={`https://wa.me/?text=${q}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
+        <a className="share-b x" data-testid="share-x-link" href={`https://twitter.com/intent/tweet?text=${q}`} target="_blank" rel="noopener noreferrer">X / TWITTER</a>
+        <button type="button" className="share-b cp" data-testid="share-copy-link-button" onClick={copy}>{copied ? 'COPIED!' : 'COPY LINK'}</button>
+        <button type="button" className="share-x" data-testid="share-close-button" onClick={close} aria-label="Close">CLOSE</button>
+      </div>
+    </div>
+  );
+}
+
 function RotateOverlay() {
   const [portrait, setPortrait] = useState(false);
   useEffect(() => {
@@ -147,6 +179,7 @@ export default function App() {
       <div ref={ref} id="game-root" data-testid="game-canvas-container" />
       <TouchControls />
       <FullscreenButton />
+      <SharePanel />
       <RotateOverlay />
     </div>
   );

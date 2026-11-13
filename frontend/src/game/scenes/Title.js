@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { txt, title, menu, C, getHi, pad, newGame, state, isTouch, LEVEL_NAMES, bus } from '../config';
+import { txt, title, menu, C, getHi, pad, newGame, state, isTouch, LEVEL_NAMES, bus, badge, ui } from '../config';
+import { share } from '../share';
 import { Edges, onKey } from '../input';
 import { playMusic, sfx, stopMusic } from '../audio';
 
@@ -14,12 +15,16 @@ export class Title extends Phaser.Scene {
     this.strip = this.add.rectangle(0, 246, 480, 18, 0x16110f, 0.85).setOrigin(0);
     this.blink = txt(this, 240, 255, isTouch() ? 'TAP TO START' : 'PRESS START', 8, C.marigold).setOrigin(0.5);
     this.hi = txt(this, 458, 190, `HI ${pad(getHi())}`, 8, C.paper, { stroke: C.black, strokeThickness: 3 }).setOrigin(1, 0.5);
+    badge(this, 476, 255, 1, 0.5);
+    this.shareBtn = txt(this, 4, 255, 'SHARE GAME', 8, C.marigold, { backgroundColor: C.black, padding: { x: 4, y: 3 } }).setOrigin(0, 0.5).setDepth(40);
+    this.shareBtn.setInteractive({ hitArea: new Phaser.Geom.Rectangle(-4, -6, this.shareBtn.width + 8, this.shareBtn.height + 12), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true })
+      .on('pointerup', () => { if (!this.demo) share('game'); });
     this.demoTag = txt(this, 8, 8, 'DEMO', 8, C.marigold, { backgroundColor: C.black, padding: { x: 3, y: 3 } }).setVisible(false);
     this.menu = this.makeMain();
     this.time.addEvent({ delay: 450, loop: true, callback: () => this.blink.setVisible(!this.blink.visible) });
     this.tweens.add({ targets: this.logo, scale: 1.04, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.inOut' });
     this.logo.on('pointerup', () => { this.taps += 1; if (this.taps >= 5) { this.taps = 0; this.openSelect(); } });
-    this.input.on('pointerup', (_p, over) => { this.idle = 0; if (this.demo) { this.stopDemo(); return; } if (!over.length && !this.sel) this.play(); });
+    this.input.on('pointerup', (_p, over) => { if (ui.shareOpen) return; this.idle = 0; if (this.demo) { this.stopDemo(); return; } if (!over.length && !this.sel) this.play(); });
     this.offKey = onKey((e) => {
       this.secret = (this.secret + (e.key || '').toUpperCase()).slice(-5);
       if (this.secret === 'DHISH') { this.secret = ''; this.openSelect(); }
@@ -70,6 +75,7 @@ export class Title extends Phaser.Scene {
 
   update(_t, dms) {
     const E = this.edges.poll(); const dt = dms / 1000;
+    if (ui.shareOpen) { this.idle = 0; return; }
     if (E.any) this.idle = 0; else this.idle += dt;
     if (this.demo) { this.demoT += dt; if (E.any || this.demoT > 22) this.stopDemo(); return; }
     if (this.idle > 15 && !this.sel) { this.startDemo(); return; }

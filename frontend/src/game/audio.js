@@ -1,6 +1,45 @@
-// Web Audio chiptune engine + SFX. No external files.
+// Web Audio chiptune engine + SFX, plus the 5 preloaded voice clips
 let ctx = null;
-let master; let musicG; let sfxG; let noiseBuf;
+let master; let musicG; let sfxG; let voiceG; let noiseBuf;
+const MUSIC_VOL = 0.32;
+
+// --- Voice clips: fetched at load, decoded once the AudioContext is unlocked ---
+const VOICE_LEN = [5, 2, 4, 5, 4];
+const rawVoices = [1, 2, 3, 4, 5].map((i) => fetch(`${process.env.PUBLIC_URL || ''}/assets/voice/dialogue_${i}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+const voiceBufs = [];
+let voice = null;
+function decodeVoices() {
+  rawVoices.forEach((p, i) => p.then((ab) => {
+    if (!ab) return;
+    const done = (b) => { voiceBufs[i] = b; };
+    const r = ctx.decodeAudioData(ab, done, () => {});
+    if (r && r.catch) r.catch(() => {});
+  }));
+}
+export const voiceBusy = () => !!voice;
+export const voiceDone = () => (voice ? voice.done : Promise.resolve());
+// Plays clip i once (ignores calls while one is playing); music ducks to 20% meanwhile
+export function playVoice(i) {
+  if (voice) return voice.done;
+  let resolve; const done = new Promise((r) => { resolve = r; });
+  let src = null; let timer = null;
+  const finish = () => {
+    if (!voice || voice.done !== done) return;
+    voice = null; clearTimeout(timer);
+    if (musicG) { musicG.gain.cancelScheduledValues(ctx.currentTime); musicG.gain.setTargetAtTime(MUSIC_VOL, ctx.currentTime, 0.25); }
+    resolve();
+  };
+  voice = { done, stop: () => { try { if (src) src.stop(); } catch (_) { /* ignore */ } finish(); } };
+  const buf = ctx && voiceBufs[i];
+  if (buf) {
+    src = ctx.createBufferSource(); src.buffer = buf; src.connect(voiceG); src.onended = finish;
+    musicG.gain.cancelScheduledValues(ctx.currentTime); musicG.gain.setTargetAtTime(MUSIC_VOL * 0.2, ctx.currentTime, 0.05);
+    src.start();
+    timer = setTimeout(finish, buf.duration * 1000 + 400);
+  } else timer = setTimeout(finish, VOICE_LEN[i] * 1000);
+  return done;
+}
+export function stopVoice() { if (voice) voice.stop(); }
 let muted = localStorage.getItem('dhish_mute') === '1';
 let seq = null; let timer = null; let pending = null;
 
@@ -12,11 +51,13 @@ export function unlock() {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(ctx.destination);
-    musicG = ctx.createGain(); musicG.gain.value = 0.32; musicG.connect(master);
+    musicG = ctx.createGain(); musicG.gain.value = MUSIC_VOL; musicG.connect(master);
     sfxG = ctx.createGain(); sfxG.gain.value = 0.75; sfxG.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i += 1) d[i] = Math.random() * 2 - 1;
+    voiceG = ctx.createGain(); voiceG.gain.value = 1.6; voiceG.connect(master);
+    decodeVoices();
     if (pending) { const p = pending; pending = null; playMusic(p); }
   }
   if (ctx.state === 'suspended') ctx.resume();
@@ -61,6 +102,12 @@ export const sfx = {
   },
   burst() { if (!ok()) return; const t = now(); noise(t, 0.14, 0.22, 'bandpass', 1400, sfxG, 0.8, 300); tone(260, t, 0.09, 'triangle', 0.14, sfxG, 70); },
   pickup() { if (!ok()) return; const t = now(); [880, 1175, 1568, 1760].forEach((f, i) => tone(f, t + i * 0.045, 0.12, 'triangle', 0.16)); },
+  kheer() {
+    if (!ok()) return; const t = now();
+    noise(t, 0.26, 0.2, 'bandpass', 450, sfxG, 5, 2200);
+    tone(300, t, 0.24, 'sine', 0.14, sfxG, 820, 0.03);
+    [988, 1319, 1760].forEach((f, i) => tone(f, t + 0.28 + i * 0.06, 0.1, 'square', 0.08));
+  },
   coin() { if (!ok()) return; const t = now(); tone(1319, t, 0.05, 'square', 0.07); tone(1976, t + 0.05, 0.12, 'square', 0.07); },
   kettle() {
     if (!ok()) return; const t = now();

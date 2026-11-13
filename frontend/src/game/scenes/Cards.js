@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
-import { txt, title, menu, C, N, state, pad, getHi, saveHi, STORY, newGame, isTouch, fmtTime, getBestTime, saveBestTime } from '../config';
+import { txt, title, menu, C, N, state, pad, getHi, saveHi, STORY, newGame, isTouch, fmtTime, getBestTime, saveBestTime, badge, ui } from '../config';
 import { Edges } from '../input';
 import { savePoster } from '../poster';
-import { sfx, playMusic, stopMusic, toggleMute, isMuted } from '../audio';
+import { sfx, playMusic, stopMusic, toggleMute, isMuted, stopVoice } from '../audio';
+import { dialogue } from '../dialogue';
+import { share } from '../share';
 
 const hint = (s, y = 256) => {
   const b = txt(s, 240, y, isTouch() ? 'TAP TO CONTINUE' : 'PRESS START', 8, C.marigold).setOrigin(0.5).setAlpha(0.8);
@@ -57,8 +59,17 @@ export class Clear extends Phaser.Scene {
     this.sc = txt(this, 458, 168, pad(state.score - this.d.bonus), 16, C.marigold).setOrigin(1, 0);
     txt(this, 230, 172, 'SCORE', 8, C.paper);
     this.tweens.addCounter({ from: state.score - this.d.bonus, to: state.score, duration: 700, onUpdate: (tw) => this.sc.setText(pad(tw.getValue())) });
-    this.time.delayedCall(1500, () => this.scene.start('Story', { i: this.d.level + 1 }));
+    // Stays up until the hero's line finishes + 0.5s; any key or tap skips
+    this.edges = new Edges(); this.done = false;
+    this.input.on('pointerup', () => this.next());
+    this.events.once('shutdown', () => { this.done = true; stopVoice(); });
+    this.time.delayedCall(250, () => dialogue(this, this.d.level, 352, 226, 240, -26).then(() => { if (!this.done) this.time.delayedCall(500, () => this.next()); }));
   }
+  next() {
+    if (this.done) return; this.done = true; stopVoice();
+    this.scene.start('Story', { i: this.d.level + 1 });
+  }
+  update() { if (this.edges.poll().any) this.next(); }
 }
 
 export class GameOver extends Phaser.Scene {
@@ -72,7 +83,8 @@ export class GameOver extends Phaser.Scene {
     title(this, 240, 112, 'BAAKI HAI', 40, C.marigold, C.red);
     txt(this, 240, 146, "(the film isn't over yet)", 8, C.lteal).setOrigin(0.5);
     txt(this, 240, 170, `SCORE ${pad(state.score)}`, 8, C.paper).setOrigin(0.5);
-    this.m = menu(this, [{ label: 'RETRY', cb: () => this.retry() }, { label: 'TITLE', cb: () => this.scene.start('Title') }], 240, 228, 18, 0.5);
+    this.m = menu(this, [{ label: 'RETRY', cb: () => this.retry(), x: 160, y: 222 }, { label: 'TITLE', cb: () => this.scene.start('Title'), x: 320, y: 222 },
+      { label: 'SHARE SCORE', cb: () => share('score', state.score), x: 160, y: 250 }, { label: 'SHARE GAME', cb: () => share('game'), x: 320, y: 250 }], 240, 222, 28, 0.5, true);
     stopMusic();
   }
   retry() {
@@ -80,7 +92,7 @@ export class GameOver extends Phaser.Scene {
     this.scene.start('Level', { level: state.level });
   }
   update() {
-    const E = this.edges.poll();
+    const E = this.edges.poll(); if (ui.shareOpen) return;
     if (E.mup) this.m.move(-1); if (E.down) this.m.move(1);
     if (E.start || E.fire) this.m.choose();
   }
@@ -107,21 +119,14 @@ export class End extends Phaser.Scene {
     txt(this, 22, 212, fmtTime(state.runTime), 8, C.marigold, { backgroundColor: C.black, padding: { x: 3, y: 2 } });
     txt(this, 22, 232, newBest ? 'NEW BEST TIME!' : 'BEST TIME', 8, newBest ? C.red : C.black, s);
     txt(this, 22, 244, best ? fmtTime(best) : '--:--.--', 8, C.marigold, { backgroundColor: C.black, padding: { x: 3, y: 2 } });
-    this.m = menu(this, [{ label: 'PLAY AGAIN', cb: () => { newGame(true); this.scene.start('Story', { i: 0 }); } }, { label: 'SHARE SCORE', cb: () => this.share() }, { label: 'SAVE POSTER', cb: () => this.poster() }], 458, 126, 20, 1);
+    this.m = menu(this, [{ label: 'PLAY AGAIN', cb: () => { newGame(true); this.scene.start('Story', { i: 0 }); } }, { label: 'SHARE SCORE', cb: () => share('score', state.score) },
+      { label: 'SHARE GAME', cb: () => share('game') }, { label: 'SAVE POSTER', cb: () => this.poster() }], 458, isTouch() ? 104 : 120, 20, 1);
     this.m.texts.forEach((t) => t.setBackgroundColor(C.black));
-    txt(this, 240, 264, 'Made with Emergent', 8, C.black, { stroke: C.paper, strokeThickness: 2 }).setOrigin(0.5);
-    this.toast = txt(this, 458, 206, '', 8, C.black, { backgroundColor: C.marigold, padding: { x: 3, y: 3 } }).setOrigin(1, 0.5).setVisible(false);
+    badge(this, 240, 268, 0.5, 1);
+    this.toast = txt(this, 240, 190, '', 8, C.black, { backgroundColor: C.marigold, padding: { x: 3, y: 3 } }).setOrigin(0.5).setDepth(450).setVisible(false);
     playMusic('title'); sfx.clear();
-  }
-  async share() {
-    const url = `${window.location.origin}/?utm_source=share&utm_medium=score`;
-    const text = `I scored ${state.score} in DHISHKYAON! Play here: ${url}`;
-    try {
-      if (navigator.share) { await navigator.share({ title: 'DHISHKYAON!', text, url }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(text); this.showToast('COPIED!'); } catch (e) {
-      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); this.showToast('COPIED!');
-    }
+    this.events.once('shutdown', stopVoice);
+    this.time.delayedCall(900, () => dialogue(this, 4, 381, 224, 186, -30));
   }
   async poster() {
     if (this.busy) return; this.busy = true;
@@ -129,7 +134,7 @@ export class End extends Phaser.Scene {
   }
   showToast(s) { this.toast.setText(s).setVisible(true); this.time.delayedCall(1600, () => this.toast.setVisible(false)); }
   update() {
-    const E = this.edges.poll();
+    const E = this.edges.poll(); if (ui.shareOpen) return;
     if (E.mup) this.m.move(-1); if (E.down) this.m.move(1);
     if (E.start || E.fire) this.m.choose();
   }
@@ -156,7 +161,7 @@ export class HUD extends Phaser.Scene {
     const dim = this.add.rectangle(0, 0, 480, 270, 0x16110f, 0.75).setOrigin(0).setInteractive();
     dim.on('pointerup', () => { if (this.auto) this.resume(); });
     this.tapTxt = txt(this, 240, 118, 'TAP TO RESUME', 8, C.marigold).setOrigin(0.5);
-    this.pauseLayer.add([dim, title(this, 240, 84, 'PAUSED', 36, C.paper, C.red), this.tapTxt]);
+    this.pauseLayer.add([dim, title(this, 240, 84, 'PAUSED', 36, C.paper, C.red), this.tapTxt, badge(this, 240, 252)]);
   }
   setPaused(p, auto = false) {
     this.paused = p; this.auto = p && auto; this.pauseLayer.setVisible(p); this.edges = new Edges();

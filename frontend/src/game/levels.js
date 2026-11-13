@@ -20,7 +20,7 @@ function dock() {
     x += len + (gaps[i] || 0);
   });
   const width = x;
-  [640, 1300, 1960].forEach((px) => pickups.push({ x: px, y: G - 10, type: 'vadapav' }));
+  [640, 1300, 1960].forEach((px) => pickups.push({ x: px, y: G - 10, type: 'kheer' }));
   pickups.push({ x: 1000, y: G - 10, type: 'chai' }, { x: 1700, y: G - 10, type: 'reel' });
   return {
     kind: 'dock', type: 'h', width, height: 270, solids, crates, crateGoons, pickups, checkpoints, ladders: [],
@@ -35,7 +35,7 @@ function train() {
     const x = i * (CW + GAP);
     const s = { x, y: ROOF_Y, w: CW, h: 74, kind: 'car' }; solids.push(s); cars.push(s);
     checkpoints.push({ x: x + 50, y: ROOF_Y });
-    if (i % 2 === 1) pickups.push({ x: x + 200, y: ROOF_Y - 10, type: 'vadapav' });
+    if (i % 2 === 1) pickups.push({ x: x + 200, y: ROOF_Y - 10, type: 'kheer' });
   }
   pickups.push({ x: 960, y: ROOF_Y - 40, type: 'chai' }, { x: 1860, y: ROOF_Y - 40, type: 'reel' });
   const bossX = N * (CW + GAP);
@@ -69,7 +69,7 @@ function mill() {
       if (best) ladders.push({ x: Math.round(best), top: y, bottom: y + step });
     }
     rows.push({ y, segs });
-    if (r % 3 === 2) pickups.push({ x: (segs[0][0] + segs[0][1]) / 2, y: y - 10, type: 'vadapav' });
+    if (r % 3 === 2) pickups.push({ x: (segs[0][0] + segs[0][1]) / 2, y: y - 10, type: 'kheer' });
     if (r === 7) pickups.push({ x: segs[segs.length - 1][1] - 30, y: y - 10, type: 'chai' });
     if (r === 12) pickups.push({ x: segs[0][0] + 30, y: y - 10, type: 'reel' });
     if (r % 4 === 3) checkpoints.push({ x: (segs[0][0] + segs[0][1]) / 2, y });

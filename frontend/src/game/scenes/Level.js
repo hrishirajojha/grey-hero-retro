@@ -7,7 +7,11 @@ import { makeGoon, makeCrateGoon, enemyBox } from '../enemies';
 import { makeTruck, makeSeth } from '../bosses';
 import { box, overlap, groundBelow, pointInSolid, moveBody } from '../physics';
 import { Edges, snapshot } from '../input';
-import { sfx, playMusic, stopMusic, toggleMute } from '../audio';
+import { sfx, playMusic, stopMusic, toggleMute, voiceBusy, voiceDone } from '../audio';
+import { dialogue } from '../dialogue';
+import { pickLine } from '../chatter';
+
+const KHEER_LINES = ['Kheer! Ab energy full.', 'Meetha khao, gunde bhagao.', 'Isse kehte hain dessert.'];
 import { state, bus, LEVEL_NAMES, txt, title, C, N, FONT, isTouch } from '../config';
 
 const SPEED = { dhish: 250, spread: 250, pierce: 310 };
@@ -25,7 +29,7 @@ export default class Level extends Phaser.Scene {
       enemies: [], bubbles: [], eshots: [], pickups: [], fx: [], says: [], warns: [], energy: 10, drainT: 3, power: null, powerT: 0,
       ambT: 2, cleared: false, boss: null, truck: null, seth: null, rightWall: null, sparkleT: 0, golds: 0, shouted: false,
       frozen: false, wireT: 4, wires: 0, wire: null, wireWarn: 0, aiJumpT: 0, aiPrev: false, time0: 0, shakeT: 0,
-      duckTxt: null, vadaT: undefined, truckVada: false, lastCam: 0,
+      duckTxt: null, kheerT: undefined, truckKheer: false, lastCam: 0,
     });
     this.edges = new Edges();
     this.chatter = new Chatter(this); this.lowFx = isTouch();
@@ -131,7 +135,7 @@ export default class Level extends Phaser.Scene {
   }
 
   addPickup(type, x, y, phys = null) {
-    const key = type === 'chai' ? 'chai0' : type;
+    const key = type === 'chai' || type === 'kheer' ? `${type}0` : type;
     const spr = this.add.image(x, y, key).setOrigin(0.5, 1).setDepth(42);
     this.pickups.push({ type, x, y, w: 16, h: 14, vx: phys ? phys.vx : 0, vy: phys ? phys.vy : 0, spr, phys: !!phys, t: 0, by: y, ttl: phys ? 9 : 1e9 });
   }
@@ -139,6 +143,7 @@ export default class Level extends Phaser.Scene {
   dropGold(x, y, vx = (Math.random() - 0.5) * 60, vy = -200) { this.addPickup('gold', x, y, { vx, vy }); }
 
   say(x, y, text, dur = 2.5, color = '#FFFFFF', big = false, follow = null) {
+    if (voiceBusy()) return {};
     const t = txt(this, 0, 0, text, big ? 16 : 8, C.black, { wordWrap: { width: big ? 300 : 150 }, align: 'center', lineSpacing: 2 }).setOrigin(0.5).setDepth(91);
     const g = this.add.graphics().setDepth(90);
     const fill = parseInt(color.slice(1), 16);
@@ -191,7 +196,7 @@ export default class Level extends Phaser.Scene {
     this.particles(e.x, e.y - 20, 0xffffff, 6, 120);
     this.dropGold(e.x, e.y - 24);
     const r = Math.random();
-    if (r < 0.07) this.addPickup('vadapav', e.x, e.y - 24, { vx: 30, vy: -180 });
+    if (r < 0.07) this.addPickup('kheer', e.x, e.y - 24, { vx: 30, vy: -180 });
     else if (r < 0.1) this.addPickup(this.idx % 2 ? 'reel' : 'chai', e.x, e.y - 24, { vx: -30, vy: -180 });
   }
 
@@ -222,12 +227,15 @@ export default class Level extends Phaser.Scene {
   levelClear(final = false) {
     if (this.cleared || this.demo) return;
     this.cleared = true; this.hero.state = 'won'; this.hero.inv = 99; this.hero.spr.setVisible(true);
-    stopMusic(); sfx.clear();
+    stopMusic(); if (!final) sfx.clear();
     this.clearEnemyShots();
-    this.time.delayedCall(final ? 1800 : 1300, () => {
+    const next = () => {
       bus.emit('gameplay', false); this.scene.stop('HUD');
       const bonus = this.energy * 50; state.score += bonus;
       if (final) this.scene.start('End'); else this.scene.start('Clear', { level: this.idx, golds: this.golds, bonus });
+    };
+    this.time.delayedCall(final ? 1800 : 1300, () => {
+      if (final) voiceDone().then(() => this.time.delayedCall(500, next)); else next();
     });
   }
 
@@ -250,6 +258,7 @@ export default class Level extends Phaser.Scene {
     add(this.add.image(96, 266, 'hero', 'hero_victory_big').setOrigin(0.5, 1));
     const t = add(title(this, 240, 62, 'DHISHKYAON!', 56, C.marigold, C.red).setScale(2.6).setAlpha(0));
     this.tweens.add({ targets: t, scale: 1, alpha: 1, delay: 200, duration: 260, ease: 'Back.out' });
+    this.time.delayedCall(450, () => dialogue(this, 3, 272, 122, 272, -6));
   }
 
   pause(auto = false) { this.scene.pause(); this.scene.get('HUD').setPaused(true, auto); }
@@ -331,10 +340,10 @@ export default class Level extends Phaser.Scene {
     if (L.kind === 'train') this.updateWires(dt);
     if (L.kind === 'mill') this.updateVents(dt);
     if (L.kind === 'den' && !this.cleared) {
-      this.vadaT = (this.vadaT ?? 10) - dt;
-      if (this.vadaT <= 0 && !this.pickups.some((p) => p.type === 'vadapav')) { this.vadaT = 14; this.addPickup('vadapav', 60 + Math.random() * 360, 20, { vx: 0, vy: 0 }); this.pickups[this.pickups.length - 1].ttl = 1e9; }
+      this.kheerT = (this.kheerT ?? 10) - dt;
+      if (this.kheerT <= 0 && !this.pickups.some((p) => p.type === 'kheer')) { this.kheerT = 14; this.addPickup('kheer', 60 + Math.random() * 360, 20, { vx: 0, vy: 0 }); this.pickups[this.pickups.length - 1].ttl = 1e9; }
     }
-    if (this.truck && !this.truckVada) { this.truckVada = true; this.addPickup('vadapav', L.bossX + 150, ROOF_Y - 10); }
+    if (this.truck && !this.truckKheer) { this.truckKheer = true; this.addPickup('kheer', L.bossX + 150, ROOF_Y - 10); }
     this.warns = this.warns.filter((w) => { w.t -= dt; if (w.t <= 0) { w.cb(); return false; } return true; });
     this.warnG.clear();
     this.warns.forEach((w) => { if (Math.floor(w.t * 10) % 2 === 0) this.warnG.fillStyle(N.red).fillTriangle(w.x - 7, w.y - 2, w.x + 7, w.y - 2, w.x, w.y - 12); });
@@ -492,7 +501,7 @@ export default class Level extends Phaser.Scene {
         if (p.y > this.L.deathY) p.ttl = 0;
         p.spr.setPosition(Math.round(p.x), Math.round(p.y));
       } else p.spr.setPosition(Math.round(p.x), Math.round(p.by + Math.sin(p.t * 4) * 2));
-      if (p.type === 'chai') p.spr.setTexture(Math.floor(p.t * 3) % 2 ? 'chai1' : 'chai0');
+      if (p.type === 'chai' || p.type === 'kheer') p.spr.setTexture(`${p.type}${Math.floor(p.t * 3) % 2}`);
       if (p.ttl < 2) p.spr.setVisible(Math.floor(p.ttl * 10) % 2 === 0);
       if (p.ttl <= 0) { p.spr.destroy(); return false; }
       if (h.alive && p.t > 0.25 && overlap(h.box, { l: p.x - 9, r: p.x + 9, t: p.y - 16, b: p.y + 2 })) { this.collect(p); p.spr.destroy(); return false; }
@@ -503,7 +512,10 @@ export default class Level extends Phaser.Scene {
   collect(p) {
     const fx = (txtS, col) => { const t = txt(this, p.x, p.y - 20, txtS, 8, col).setOrigin(0.5).setDepth(80); this.tweens.add({ targets: t, y: t.y - 18, alpha: 0, duration: 700, onComplete: () => t.destroy() }); };
     if (p.type === 'gold') { state.score += 100; this.golds += 1; sfx.coin(); fx('+100', C.marigold); }
-    if (p.type === 'vadapav') { this.energy = Math.min(10, this.energy + 4); sfx.pickup(); fx('ENERGY +4', C.paper); }
+    if (p.type === 'kheer') {
+      this.energy = Math.min(10, this.energy + 4); sfx.kheer(); fx('ENERGY +4', C.paper);
+      if (!this.demo && !this.says.some((s) => s.kheer)) { this.lastKheer = pickLine(KHEER_LINES, this.lastKheer); this.say(0, 0, this.lastKheer, 1.8, C.paper, false, this.hero).kheer = true; }
+    }
     if (p.type === 'chai') { this.power = 'spread'; this.powerT = 15; this.sparkleT = 0.3; sfx.kettle(); fx('DHISHKYAON!', C.rani); }
     if (p.type === 'reel') {
       if (this.power) { state.lives += 1; fx('1UP!', C.marigold); } else fx('THAAIN!', C.lteal);

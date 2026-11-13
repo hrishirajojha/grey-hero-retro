@@ -4,8 +4,8 @@ let master; let musicG; let sfxG; let voiceG; let noiseBuf;
 const MUSIC_VOL = 0.32;
 
 // --- Voice clips: fetched at load, decoded once the AudioContext is unlocked ---
-const VOICE_LEN = [5, 2.8, 5, 3.9];
-const rawVoices = [1, 2, 3, 5].map((i) => fetch(`${process.env.PUBLIC_URL || ''}/assets/voice/dialogue_${i}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+const VOICE_LEN = [5, 2.8, 5, 3.9, 3.6];
+const rawVoices = ['dialogue_1', 'dialogue_2', 'dialogue_3', 'dialogue_5', 'bark_saat_crore'].map((f) => fetch(`${process.env.PUBLIC_URL || ''}/assets/voice/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
 const voiceBufs = [];
 let voice = null;
 function decodeVoices() {
@@ -16,10 +16,11 @@ function decodeVoices() {
     if (r && r.catch) r.catch(() => {});
   }));
 }
+export const BARK_SAAT = 4;
 export const voiceBusy = () => !!voice;
 export const voiceDone = () => (voice ? voice.done : Promise.resolve());
-// Plays clip i once (ignores calls while one is playing); music ducks to 20% meanwhile
-export function playVoice(i) {
+// Plays clip i once (ignores calls while one is playing); music ducks to `duck` meanwhile
+export function playVoice(i, duck = 0.2) {
   if (voice) return voice.done;
   let resolve; const done = new Promise((r) => { resolve = r; });
   let src = null; let timer = null;
@@ -33,7 +34,7 @@ export function playVoice(i) {
   const buf = ctx && voiceBufs[i];
   if (buf) {
     src = ctx.createBufferSource(); src.buffer = buf; src.connect(voiceG); src.onended = finish;
-    musicG.gain.cancelScheduledValues(ctx.currentTime); musicG.gain.setTargetAtTime(MUSIC_VOL * 0.2, ctx.currentTime, 0.05);
+    musicG.gain.cancelScheduledValues(ctx.currentTime); musicG.gain.setTargetAtTime(MUSIC_VOL * duck, ctx.currentTime, 0.05);
     src.start();
     timer = setTimeout(finish, buf.duration * 1000 + 400);
   } else timer = setTimeout(finish, VOICE_LEN[i] * 1000);

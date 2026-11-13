@@ -7,7 +7,7 @@ import { makeGoon, makeCrateGoon, enemyBox } from '../enemies';
 import { makeTruck, makeSeth } from '../bosses';
 import { box, overlap, groundBelow, pointInSolid, moveBody } from '../physics';
 import { Edges, snapshot } from '../input';
-import { sfx, playMusic, stopMusic, toggleMute, voiceBusy } from '../audio';
+import { sfx, playMusic, stopMusic, toggleMute, voiceBusy, playVoice, stopVoice, BARK_SAAT } from '../audio';
 import { pickLine } from '../chatter';
 
 const KHEER_LINES = ['Kheer! Ab energy full.', 'Meetha khao, gunde bhagao.', 'Isse kehte hain dessert.'];
@@ -49,8 +49,20 @@ export default class Level extends Phaser.Scene {
       this.scene.launch('HUD'); this.scene.bringToTop('HUD');
       playMusic(L.music); bus.emit('gameplay', true);
       this.banner();
+      this.time.delayedCall(2100, () => this.bark('start'));
     }
-    this.events.once('shutdown', () => { bus.emit('gameplay', false); });
+    this.events.once('shutdown', () => { bus.emit('gameplay', false); stopVoice(); });
+  }
+
+  // Hero barks: max one per 5s, never during dialogues, boss taunts or another voice
+  bark(kind) {
+    if (this.demo || this.cleared || this.frozen || voiceBusy() || !this.hero.alive) return false;
+    if (this.time0 - (this.lastBark ?? -99) < 5 || this.says.some((s) => s.taunt || s.kheer || s.bark)) return false;
+    this.lastBark = this.time0;
+    const text = { saat: 'SAAT CRORE!', combo: 'Computer ji, lock kiya jaaye!', power: 'Computer ji, lock kiya jaaye!', start: 'Deviyon aur sajjanon…' }[kind];
+    this.say(0, 0, text, kind === 'saat' ? 3.6 : 2.2, C.paper, false, this.hero).bark = true;
+    if (kind === 'saat') playVoice(BARK_SAAT, 0.4);
+    return true;
   }
 
   banner() {
@@ -191,7 +203,10 @@ export default class Level extends Phaser.Scene {
 
   killEnemy(e) {
     if (e.dead) return;
-    e.dead = true; state.score += 50; this.chatter.speak(e, 'defeat');
+    e.dead = true; state.score += 50;
+    this.kills = (this.kills || []).filter((t) => this.time0 - t < 2); this.kills.push(this.time0);
+    if (this.kills.length >= 3) { this.kills = []; this.bark('combo'); } else if (e.type === 'goon' && Math.random() < 0.25) this.bark('saat');
+    this.chatter.speak(e, 'defeat');
     this.particles(e.x, e.y - 20, 0xffffff, 6, 120);
     this.dropGold(e.x, e.y - 24);
     const r = Math.random();
@@ -225,7 +240,7 @@ export default class Level extends Phaser.Scene {
 
   levelClear(final = false) {
     if (this.cleared || this.demo) return;
-    this.cleared = true; this.hero.state = 'won'; this.hero.inv = 99; this.hero.spr.setVisible(true);
+    stopVoice(); this.cleared = true; this.hero.state = 'won'; this.hero.inv = 99; this.hero.spr.setVisible(true);
     stopMusic(); sfx.clear();
     this.clearEnemyShots();
     const next = () => {
@@ -238,7 +253,7 @@ export default class Level extends Phaser.Scene {
 
   // Poster-style freeze-frame: Seth flies out of the shattered mirror
   freezeFrame(x, by) {
-    this.frozen = true; this.boss = null; this.scene.setVisible(false, 'HUD');
+    stopVoice(); this.frozen = true; this.boss = null; this.scene.setVisible(false, 'HUD');
     let d = 300;
     const add = (o) => { o.setScrollFactor(0).setDepth(d); d += 1; return o; };
     this.cameras.main.flash(200, 255, 255, 255); this.cameras.main.shake(300, 0.015);
@@ -512,10 +527,10 @@ export default class Level extends Phaser.Scene {
       this.energy = Math.min(10, this.energy + 4); sfx.kheer(); fx('ENERGY +4', C.paper);
       if (!this.demo && !this.says.some((s) => s.kheer)) { this.lastKheer = pickLine(KHEER_LINES, this.lastKheer); this.say(0, 0, this.lastKheer, 1.8, C.paper, false, this.hero).kheer = true; }
     }
-    if (p.type === 'chai') { this.power = 'spread'; this.powerT = 15; this.sparkleT = 0.3; sfx.kettle(); fx('DHISHKYAON!', C.rani); }
+    if (p.type === 'chai') { this.power = 'spread'; this.powerT = 15; this.sparkleT = 0.3; sfx.kettle(); fx('DHISHKYAON!', C.rani); this.bark('power'); }
     if (p.type === 'reel') {
       if (this.power) { state.lives += 1; fx('1UP!', C.marigold); } else fx('THAAIN!', C.lteal);
-      this.power = 'pierce'; this.powerT = 15; sfx.pickup();
+      this.power = 'pierce'; this.powerT = 15; sfx.pickup(); this.bark('power');
     }
     this.particles(p.x, p.y - 8, N.marigold, 6, 80, 'px', 0);
   }

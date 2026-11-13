@@ -1,7 +1,7 @@
 import { buzz } from './haptics';
 import { pickLine } from './chatter';
 import { ROOF_Y } from './levels';
-import { sfx, playMusic } from './audio';
+import { sfx, playMusic, voiceBusy, stopVoice } from './audio';
 import { state, title, txt, C, N } from './config';
 
 const rect = (l, t, w, h) => ({ l, r: l + w, t, b: t + h });
@@ -187,12 +187,12 @@ export function makeSeth(s) {
       }
     }
     B.tauntT -= dt;
-    if (B.tauntT <= 0) {
+    if (B.tauntT <= 0 && !voiceBusy()) {
       B.tauntT = 6 + Math.random() * 2; const m = B.mirrors[B.real]; const ph = B.phase();
       let line;
       if (ph > 1 && B.saidPhase !== ph) { line = PHASE_TAUNT[ph]; B.saidPhase = ph; } else line = pickLine([...TAUNTS, ...(ph > 1 ? [PHASE_TAUNT[ph]] : [])], B.lastTaunt);
       B.lastTaunt = line;
-      s.say(Math.max(70, Math.min(410, m.x)), MTOP + 150, line, 2.6, '#FFFFFF'); sfx.taunt();
+      s.say(Math.max(70, Math.min(410, m.x)), MTOP + 150, line, 2.6, '#FFFFFF').taunt = true; sfx.taunt();
     }
   };
 
@@ -217,7 +217,7 @@ export function makeSeth(s) {
   function defeat() {
     B.dead = true; B.hp = 0; s.clearEnemyShots(); state.score += 5000; state.bossPhaseHP = null;
     s.hero.inv = 99;
-    s.say(s.hero.x, s.hero.y - 74, 'DHISHKYAON!', 2.4, '#F2A71B', true);
+    stopVoice(); s.say(s.hero.x, s.hero.y - 74, 'DHISHKYAON!', 2.4, '#F2A71B', true);
     s.time.delayedCall(900, () => {
       B.mirrors.forEach((m, k) => s.time.delayedCall(k * 180, () => {
         if (!m.broken) { m.frame.setTexture('mirrorBroken'); m.broken = true; }

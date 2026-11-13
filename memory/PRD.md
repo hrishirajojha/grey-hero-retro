@@ -32,6 +32,8 @@ User choices: share link = window.location.origin + ?utm_source=share&utm_medium
 
 - 2026-06: Game-start line: PLAY on title plays bark_main_amitabh.mp3 with a poster bubble 'Haanji, main Amitabh Bachchan bol raha hoon' (music ducked to 30%); intro story starts after it ends. playVoice now waits up to 1.5s for a clip still decoding (first tap on iOS).
 
+- 2026-06: Flame combo bonus: every 3-kills-in-2s combo gives +300 with a big 'AAG COMBO x3 / +300' pop-up and flames (AAG voice still follows bark rules). Fixed Title intro-line callback running after the Title scene was left.
+
 ## Backlog
 - P1: Real-device mobile playtest for touch feel and controls overlapping the hero
 - P2: Online leaderboard; extra difficulty modes; more goon variety

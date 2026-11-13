@@ -67,6 +67,19 @@ export default class Level extends Phaser.Scene {
     return kind;
   }
 
+  // 3 kills in 2s: +300, big pop-up and flames
+  comboBonus() {
+    if (this.demo) return;
+    state.score += 300; this.flames(); sfx.burst(); buzz(40);
+    if (this.comboPop) { this.comboPop.forEach((o) => o.destroy()); }
+    const a = title(this, 240, 78, 'AAG COMBO x3', 30, C.marigold, C.red).setScrollFactor(0).setDepth(210).setScale(0.3);
+    const b = txt(this, 240, 104, '+300', 16, C.paper, { stroke: C.black, strokeThickness: 4 }).setOrigin(0.5).setScrollFactor(0).setDepth(210).setAlpha(0);
+    this.comboPop = [a, b];
+    this.tweens.add({ targets: a, scale: 1, duration: 220, ease: 'Back.out' });
+    this.tweens.add({ targets: b, alpha: 1, y: 100, delay: 120, duration: 200 });
+    this.tweens.add({ targets: [a, b], alpha: 0, delay: 1100, duration: 300, onComplete: () => { a.destroy(); b.destroy(); } });
+  }
+
   // 0.5s burst of pixel flames around the hero
   flames() {
     [0, 100, 200, 300, 400].forEach((d) => this.time.delayedCall(d, () => {
@@ -221,7 +234,8 @@ export default class Level extends Phaser.Scene {
     this.kills = (this.kills || []).filter((t) => this.time0 - t < 2); this.kills.push(this.time0);
     const combo = this.kills.length >= 3; if (combo) this.kills = [];
     const opts = []; if (combo) opts.push('aag'); if (e.type === 'goon' && Math.random() < 0.25) opts.push('saat');
-    if (opts.length && this.bark(...opts) === 'aag' && combo) this.flames();
+    if (combo) this.comboBonus();
+    if (opts.length) this.bark(...opts);
     this.chatter.speak(e, 'defeat');
     this.particles(e.x, e.y - 20, 0xffffff, 6, 120);
     this.dropGold(e.x, e.y - 24);

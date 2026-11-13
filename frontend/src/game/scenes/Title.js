@@ -44,6 +44,7 @@ export class Title extends Phaser.Scene {
     sfx.select(); newGame(true);
     // Hero intro line plays first; the story starts once it ends
     voiceLine(this, VOICE_INTRO, 'Haanji, main Amitabh Bachchan bol raha hoon', 362, 118, 220, 0.3, 10).then(() => {
+      if (!this.sys.isActive()) return;
       stopMusic(); this.cameras.main.fadeOut(250, 22, 17, 15);
       this.time.delayedCall(260, () => this.scene.start('Story', { i: 0 }));
     });

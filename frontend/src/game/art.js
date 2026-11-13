@@ -193,6 +193,13 @@ function wheel() {
   R(x, '#3A3A40', 11, 2, 2, 5); R(x, '#3A3A40', 11, 17, 2, 5); R(x, '#3A3A40', 2, 11, 5, 2); R(x, '#3A3A40', 17, 11, 5, 2);
   return outline(c);
 }
+function bigWheel() {
+  const [c, x] = mk(46, 46);
+  ell(x, 23, 23, 21, 21, '#1E1E22'); ell(x, 23, 23, 17, 17, '#2E2E34'); ell(x, 23, 23, 10, 10, '#9A9AA6'); ell(x, 23, 23, 4, 4, '#3A3A40');
+  for (let a = 0; a < 8; a += 1) { const ang = (a * Math.PI) / 4; R(x, '#4A4A52', 23 + Math.cos(ang) * 19 - 1, 23 + Math.sin(ang) * 19 - 1, 3, 3); }
+  R(x, '#3A3A40', 22, 13, 3, 20); R(x, '#3A3A40', 13, 22, 20, 3); R(x, C.marigold, 16, 16, 2, 2);
+  return outline(c);
+}
 function mirror(broken) {
   const [c, x] = mk(84, 124);
   R(x, '#8A6A10', 0, 6, 84, 118); R(x, C.marigold, 2, 8, 80, 114); ell(x, 42, 8, 30, 8, C.marigold); ell(x, 42, 8, 8, 6, C.red);
@@ -361,7 +368,7 @@ export function buildArt(scene) {
   add('b_pierce_R', bubble('THAAIN!', C.lteal, 1)); add('b_pierce_L', bubble('THAAIN!', C.lteal, -1));
   Object.entries(GV).forEach(([k, v]) => Object.keys(LEGS).forEach((p) => add(`${k}_${p}`, goonFrame(p, v))));
   add('chai0', chai(0)); add('chai1', chai(1)); add('reel', reel()); add('vadapav', vadapav()); add('gold', gold()); add('goldbar', gold(18, 9));
-  add('crate', crate()); add('burst', burst()); add('car', trainCar()); add('truck', truck()); add('wheel', wheel());
+  add('crate', crate()); add('burst', burst()); add('car', trainCar()); add('truck', truck()); add('wheel', wheel()); add('bigwheel', bigWheel());
   add('mirror', mirror(false)); add('mirrorBroken', mirror(true));
   add('bg_dock_sky', bgDockSky()); add('bg_dock_far', bgDockFar()); add('bg_dock_mid', bgDockMid()); add('water', water()); add('plank', plank()); add('gate', gate());
   add('bg_train_sky', bgTrainSky()); add('bg_train_far', bgTrainFar()); add('bg_train_near', bgTrainNear()); add('rail', rail());

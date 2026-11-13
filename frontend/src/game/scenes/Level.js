@@ -231,7 +231,7 @@ export default class Level extends Phaser.Scene {
 
   // Poster-style freeze-frame: Seth flies out of the shattered mirror
   freezeFrame(x, by) {
-    this.frozen = true; this.boss = null;
+    this.frozen = true; this.boss = null; this.scene.setVisible(false, 'HUD');
     let d = 300;
     const add = (o) => { o.setScrollFactor(0).setDepth(d); d += 1; return o; };
     this.cameras.main.flash(200, 255, 255, 255); this.cameras.main.shake(300, 0.015);
@@ -410,7 +410,7 @@ export default class Level extends Phaser.Scene {
       if (gy === null || pointInSolid(x, gy - 10, this.solids)) return;
       g = makeGoon(this, x, gy, 'goon');
     } else if (L.kind === 'train') {
-      if (cam.scrollX > L.bossX - 500) return;
+      if (cam.scrollX > L.bossX - 260) return;
       g = makeGoon(this, cam.scrollX + 500, ROOF_Y - 80, 'roofgoon', { vx: -150, vy: -170, leap: true });
     } else if (L.kind === 'mill') {
       const rows = L.rows.filter((r) => r.y < h.y - 70 && r.y > cam.scrollY + 50);

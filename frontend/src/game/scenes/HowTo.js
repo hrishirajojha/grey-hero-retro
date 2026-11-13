@@ -110,19 +110,23 @@ export class HowTo extends Phaser.Scene {
     const c = this.add.container(0, 0); const g = this.add.graphics(); c.add(g);
     const P = [['chai0', 'Triple punch!', C.rani], ['reel', 'Punch through goons', C.lteal], ['vadapav', 'Refills energy', C.paper], ['gold', '+100 points', C.marigold]];
     P.forEach(([k, s, col], i) => {
-      const x = i % 2 ? 258 : 34; const y = i < 2 ? 70 : 118;
+      const x = i % 2 ? 258 : 34; const y = i < 2 ? 60 : 102;
       c.add(this.add.image(x, y, k).setScale(2));
       c.add(T(this, x + 24, y, s, 10, col));
     });
-    g.fillStyle(0x3a2e2a).fillRect(16, 146, 448, 2);
+    g.fillStyle(0x3a2e2a).fillRect(16, 126, 448, 2);
     // energy bar icon
-    for (let i = 0; i < 10; i += 1) g.fillStyle(i < 3 ? N.red : i < 6 ? N.marigold : 0x7ac84a).fillRect(16 + i * 4, 172, 3, 12);
-    c.add(T(this, 66, 178, 'Energy runs down. Eat vada pav!', 10, C.paper));
+    for (let i = 0; i < 10; i += 1) g.fillStyle(i < 3 ? N.red : i < 6 ? N.marigold : 0x7ac84a).fillRect(16 + i * 4, 144, 3, 12);
+    c.add(T(this, 66, 150, 'Energy runs down. Eat vada pav!', 10, C.paper));
     // train wire icon
-    g.fillStyle(0x6a6a72).fillRect(18, 200, 36, 4);
-    g.fillStyle(0xfff27a).fillRect(34, 204, 4, 20).fillStyle(0xffffff).fillRect(35, 204, 2, 20);
-    g.fillStyle(N.red).fillRect(32, 210, 8, 3).fillStyle(N.marigold).fillRect(30, 224, 12, 4);
-    c.add(T(this, 66, 216, 'Duck under wires on the train!', 10, C.paper));
+    g.fillStyle(0x6a6a72).fillRect(18, 166, 36, 4);
+    g.fillStyle(0xfff27a).fillRect(34, 170, 4, 20).fillStyle(0xffffff).fillRect(35, 170, 2, 20);
+    g.fillStyle(N.red).fillRect(32, 176, 8, 3).fillStyle(N.marigold).fillRect(30, 190, 12, 4);
+    c.add(T(this, 66, 182, 'Duck under wires on the train!', 10, C.paper));
+    // gold truck tip
+    g.fillStyle(0xc9a227).fillRect(18, 208, 30, 10).fillStyle(0x5a5a66).fillRect(46, 210, 10, 8);
+    g.fillStyle(N.black).fillCircle(26, 220, 4).fillCircle(48, 220, 4).lineStyle(1, N.marigold).strokeCircle(26, 220, 5).strokeCircle(48, 220, 5);
+    c.add(T(this, 66, 216, 'Gold Truck? Punch the wheels!', 10, C.paper));
     return c;
   }
 

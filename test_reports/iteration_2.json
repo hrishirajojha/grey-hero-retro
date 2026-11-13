@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend-only test of the shortened DHISHKYAON! build, run with Playwright (desktop 1920x1080) through the window.__DHISH API and the keyboard. Results: Dock width 2388 (was 5272). Train bossX 2640 with 6 cars + the boss car. Mill: 3 ladders, 2 vents, height 1206 (55% of 2192). Gold Tanker: wheels 6/6/6, max 18; crouch+fire kills it in ~5s; Clear card shows 1.5s, then REEL 3 story, then the Mill. Seth: hp 13 from go(3) and also via Story -> BossIntro; mirrors shatter at 10, 7 and 4; phaseStartHP 13/10/7. Forgiving continue: lives=1, hp 8, death -> GameOver -> RETRY gives hp 10, 1 broken mirror, 3 lives. Defeat: DHISHKYAON! bubble, all mirrors shatter, freeze-frame at ~1.9s (frozen=true, boss=null, Seth flies out on a sunburst), End at ~5.3s after the hit. End card has PLAY AGAIN, SHARE SCORE and SAVE POSTER; SAVE POSTER downloads dhishkyaon-<score>.png, a valid 1080x1350 PNG, and shows the 'POSTER SAVED!' toast. Energy drops 1 bar per 3.0s of level time. Ambient spawns: max 3-4 enemies on screen in dock and train, dock spawn gaps 1.8-3.0s. Wires: 2 in a full train run (cap of 4 confirmed in code). Regression: A/D, W, S/ArrowDown crouch (h 44->22), J/Space fire, K aim up (shot dir 0,-1), Enter pause/resume (level clock frozen while paused), pause QUIT TO TITLE, title menu, HOW TO PLAY 2 pages (D/A switch pages, Enter goes back). No page errors in any run. One spec deviation: a key press during the story typewriter only completes the text, so a second press is needed to skip.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Story.advance (Cards.js)", "issue": "Spec says story cards skip on any key or tap. Pressing 'a' 0.5s into the card only finished the typewriter text and the scene stayed on Story; a second press was needed to reach the Level. Fix: in advance(), go to the next scene immediately (or treat the first press as the skip).", "selector": "Story.advance", "priority": "MEDIUM"},
+      {"component": "Edges.poll (input.js)", "issue": "poll() returns booleans (hits > last), so 2 presses of the same key inside one frame count as 1. At low FPS (right after the boss fight), ArrowDown,ArrowDown,Enter on the End card selected SHARE SCORE instead of SAVE POSTER. This contradicts the 'counters make quick taps never get lost' comment. Return the count difference and loop menu moves by it.", "selector": "End menu / Title menu / pause menu", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Boss defeat freeze-frame", "issues": ["The HUD bar (score, lives, energy, mute, pause) stays drawn on top of the poster-style freeze-frame, which makes it look less like a poster. Hide the HUD (or scene.stop('HUD')) when freezeFrame() runs."]},
+      {"screen": "Pacing vs the 'no empty stretch over 3s' rule", "issues": ["Gold Tanker: there are ~4.7s between the last wheel breaking and the Clear card (3.4s delayedCall + 1.3s levelClear delay) with no gameplay. Consider ~2s + 1.3s.", "Train: ambient spawns stop once cam.scrollX > bossX-500, so the last ~500px before the tanker (~3.5s of running) has no new enemies.", "Dock: spawns stop at cam.scrollX > width-640; the last spawn was at 14.1s and the level cleared at 18.9s in a straight run (enemies already on screen were still present)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Make one key press or tap skip the story card straight to the next scene, even while the text is still typing (Cards.js Story.advance).",
+    "Optional: make Edges.poll keep press counts so that fast repeated menu presses are not lost.",
+    "Optional: hide the HUD during freezeFrame().",
+    "Optional: shorten the Gold Tanker post-defeat delay, and keep ambient spawns closer to the end of train and dock to respect the 3s empty-stretch rule."
+  ],
+  "critical_code_review_comments": [
+    "Hero firing is hold-based (I.fire from snapshot()), so a keydown+keyup inside one frame cannot fire on its own. In testing an instant tap still produced 1 shot, so this is OK in practice.",
+    "makeSeth: setting hp directly below a threshold skips that shatter (the test shortcut only). In real play every threshold shatters correctly.",
+    "levels.js: W2 is defined after mill() and used inside it. It works because mill() is only called later, but move the constant to the top for clarity.",
+    "Mill vents are cut with .slice(0, 2) after filtering, so only the first 2 valid rows get vents. Fine, but placement is not spread across the climb."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "~95%: all 9 requested feature groups pass except the one-press story skip (needs 2 presses while the text is typing)."},
+  "seed_data_creation": "none (localStorage high score only in the throwaway test browser contexts)",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use window.__DHISH.go(level,startAt). Ambient and wire metrics: register a per-frame hook with Level.events.on('update') that sets hero.inv=999 and energy=10, and teleports the hero across car/dock gaps and onto crate tops. The enemies array is reassigned every frame, so do not monkeypatch push. Seth: in the hook set hero.x = seth.mirrors[seth.real].x and hold K+J. On HowTo, Enter goes BACK; D/A switch pages. In the pause menu, Enter resumes and J chooses QUIT. SAVE POSTER: page.expect_download and check the PNG IHDR for 1080x1350.",
+  "rca of the issue": "Story skip: Story.advance() is written as two steps. If n < full.length it only reveals the full text and returns; only the next call starts the next scene. Repro: Title -> Enter -> press 'a' within ~1.5s; the Story stays until the 2.5s auto-advance or a second key. Mitigation: remove the early return, or call scene.start right after revealing."
+}

@@ -2,73 +2,117 @@ import { buzz } from './haptics';
 import { pickLine } from './chatter';
 import { ROOF_Y } from './levels';
 import { sfx, playMusic } from './audio';
-import { state } from './config';
+import { state, title, txt, C, N } from './config';
 
 const rect = (l, t, w, h) => ({ l, r: l + w, t, b: t + h });
 
 export function makeTruck(s) {
   const bx = s.L.bossX; const g = s.add.graphics().setDepth(14);
   g.fillStyle(0x4a4a52).fillRect(bx + 262, ROOF_Y, 230, 10).fillStyle(0x2a2a30).fillRect(bx + 262, ROOF_Y + 10, 230, 80);
-  g.fillStyle(0x6a6a72); for (let x = bx + 266; x < bx + 490; x += 14) g.fillRect(x, ROOF_Y - 8, 2, 8);
-  g.fillRect(bx + 262, ROOF_Y - 9, 230, 2);
+  g.fillStyle(0x6a6a72); for (let x = bx + 266; x < bx + 490; x += 14) g.fillRect(x, ROOF_Y + 2, 2, 6);
+  const fx = s.add.graphics().setDepth(18);
+  const R = 22; const WY = ROOF_Y - R; // wheels roll on the elevated road, level with the roof
   const T = {
-    x: bx + 700, tx: bx + 272, top: ROOF_Y - 18 - 58, t: 0, throwT: 2.2, dead: false, deadT: 0,
-    spr: s.add.image(bx + 700, 0, 'truck').setOrigin(0, 0).setDepth(16),
-    wheels: [40, 100, 168].map((ox) => ({ ox, hp: 6, alive: true, spr: s.add.image(0, 0, 'wheel').setDepth(17) })),
+    x: bx + 272, top: WY - 58, t: 0, throwT: 1.6, warn: null, dead: false, deadT: 0, lost: 0,
+    spr: s.add.image(bx + 272, 0, 'truck').setOrigin(0, 0).setDepth(16),
+    thug: s.add.image(bx + 392, 0, 'crategoon_stand').setOrigin(0.5, 1).setDepth(15).setFlipX(true),
+    wheels: [40, 100, 168].map((ox) => ({ ox, hp: 5, cd: 0, alive: true, spr: s.add.image(0, 0, 'bigwheel').setDepth(17) })),
   };
-  const maxHP = 18;
-  s.boss = { name: 'GOLD TANKER', get hp() { return T.wheels.reduce((a, w) => a + Math.max(0, w.hp), 0); }, max: maxHP };
+  s.boss = { name: 'GOLD TANKER', get hp() { return T.wheels.reduce((a, w) => a + Math.max(0, w.hp), 0); }, max: 15 };
   s.rightWall = bx + 255;
-  s.say(bx + 120, ROOF_Y - 70, 'CROUCH + FIRE AT THE WHEELS!', 3, '#F2A71B');
   playMusic('boss'); sfx.horn();
 
+  // 1s freeze with a banner pointing at the wheels
+  const wx = (w) => T.x + w.ox; const sx = (x) => x - bx;
+  const ui = [];
+  const add = (o) => { o.setScrollFactor(0).setDepth(250); ui.push(o); return o; };
+  add(s.add.rectangle(0, 40, 480, 46, 0x16110f, 0.85).setOrigin(0));
+  add(title(s, 240, 62, 'SHOOT THE WHEELS!', 30, C.marigold, C.red));
+  T.wheels.forEach((w) => {
+    const a = add(s.add.triangle(sx(wx(w)), WY - 40, 0, 0, 16, 0, 8, 12, N.marigold).setStrokeStyle(2, N.black));
+    s.tweens.add({ targets: a, y: WY - 32, yoyo: true, repeat: -1, duration: 160 });
+  });
+  s.frozen = true;
+  s.time.delayedCall(1100, () => { s.frozen = false; ui.forEach((o) => o.destroy()); });
+
   T.update = (dt) => {
-    T.t += dt;
-    T.x += (T.tx - T.x) * Math.min(1, dt * 1.5);
+    T.t += dt; fx.clear();
     const bob = Math.round(Math.sin(T.t * 9) * 1);
-    T.spr.setPosition(Math.round(T.x), T.top + bob);
-    T.wheels.forEach((w) => { w.spr.setPosition(Math.round(T.x + w.ox), T.top + 58 + bob - 4).setRotation(T.t * 12); w.spr.setVisible(w.alive); });
+    T.spr.setPosition(Math.round(T.x), T.top + bob).setAngle(-T.lost * 2.5);
+    T.thug.setPosition(Math.round(T.x + 120), T.top + 10 + bob).setVisible(!T.dead);
+    const blink = Math.floor(T.t * 5) % 2 === 0;
+    T.wheels.forEach((w) => {
+      w.cd -= dt;
+      if (!w.alive) return;
+      const x = wx(w);
+      w.spr.setPosition(Math.round(x), WY + bob).setRotation(T.t * 10);
+      if (blink) fx.lineStyle(2, N.marigold).strokeCircle(x, WY + bob, R + 2);
+      fx.fillStyle(N.black).fillRect(x - 13, WY - R - 9, 26, 5).fillStyle(0x3a2e2a).fillRect(x - 12, WY - R - 8, 24, 3)
+        .fillStyle(N.red).fillRect(x - 12, WY - R - 8, Math.round(24 * w.hp / 5), 3);
+    });
     if (T.dead) {
       T.deadT += dt;
-      if (T.deadT < 1.4 && Math.random() < dt * 10) { s.explode(T.x + Math.random() * 200, T.top + Math.random() * 60); }
-      T.spr.y += T.deadT * 20; T.spr.setAngle(Math.min(12, T.deadT * 8));
+      if (T.deadT < 1.4 && Math.random() < dt * 10) s.explode(T.x + Math.random() * 200, T.top + Math.random() * 60);
+      T.spr.y += T.deadT * 20; T.spr.setAngle(-T.lost * 2.5 - Math.min(10, T.deadT * 8));
       return;
     }
-    const alive = T.wheels.filter((w) => w.alive).length;
+    // warnings + throws: low crate (jump over) / high crate (duck under)
+    if (T.warn) {
+      T.warn.t -= dt;
+      const y = T.warn.high ? ROOF_Y - 37 : ROOF_Y - 9; const on = Math.floor(T.warn.t * 10) % 2 === 0;
+      const x = bx + 236;
+      fx.fillStyle(on ? N.red : N.marigold).fillRect(x - 3, y - 9, 26, 18).fillStyle(N.black).fillRect(x - 1, y - 7, 22, 14);
+      fx.fillStyle(on ? N.red : N.marigold);
+      if (T.warn.high) fx.fillTriangle(x + 4, y - 3, x + 16, y - 3, x + 10, y + 5); else fx.fillTriangle(x + 4, y + 4, x + 16, y + 4, x + 10, y - 4);
+      T.warnTxt.setText(T.warn.high ? 'DUCK!' : 'JUMP!').setPosition(x - 46, y - 4).setVisible(on);
+      if (T.warn.t <= 0) {
+        const hi = T.warn.high; T.warn = null; T.warnTxt.setVisible(false); T.thug.setTexture('crategoon_stand');
+        s.spawnEnemyShot('crate', T.x - 6, hi ? ROOF_Y - 37 : ROOF_Y - 9, -175, 0, { grav: 0, spin: hi ? 0 : -9, hp: 1, w: 16, h: hi ? 12 : 14 });
+      }
+      return;
+    }
     T.throwT -= dt;
-    if (T.throwT <= 0 && T.x - T.tx < 20 && s.hero.alive) {
-      T.throwT = [1.4, 1.7, 2.0, 2.4][alive];
-      const x0 = T.x + 110; const y0 = T.top - 4; const tt = 1.1; const gr = 500;
-      const tx = Math.min(bx + 245, Math.max(bx + 20, s.hero.x + (Math.random() - 0.5) * 40));
-      const ty = ROOF_Y - 10;
-      s.spawnEnemyShot('crate', x0, y0, (tx - x0) / tt, (ty - y0 - 0.5 * gr * tt * tt) / tt, { grav: gr, spin: 3, hp: 1, breakY: ROOF_Y - 8, w: 18, h: 18, shadowX: tx });
+    if (T.throwT <= 0 && s.hero.alive) {
+      T.throwT = 1.9 + Math.random() * 0.6;
+      T.warn = { t: 0.8, high: Math.random() < 0.5 }; T.thug.setTexture('crategoon_throw'); sfx.buzz();
     }
   };
+  T.warnTxt = txt(s, 0, 0, '', 8, C.marigold, { stroke: C.black, strokeThickness: 3 }).setDepth(19).setVisible(false);
+  T.update(0);
+
+  const spark = (x, y) => s.particles(x, y, 0xfff27a, 5, 140);
   T.bubbleHit = (b) => {
     if (T.dead) return false;
     for (const w of T.wheels) {
       if (!w.alive) continue;
-      const wx = T.x + w.ox; const wy = T.top + 54;
-      const r = rect(wx - 11, wy - 11, 22, 22);
-      if (b.box.l < r.r && b.box.r > r.l && b.box.t < r.b && b.box.b > r.t) {
-        if (b.hitSet.has(w)) return false;
-        w.hp -= b.dmg; w.spr.setTintFill(0xffffff); s.time.delayedCall(60, () => w.spr.clearTint());
-        if (w.hp <= 0) { w.alive = false; s.explode(wx, wy); state.score += 500; s.cameras.main.shake(250, 0.012); }
-        if (T.wheels.every((q) => !q.alive)) defeat();
-        return { target: w };
+      const x = wx(w);
+      const r = rect(x - R, WY - R - 2, R * 2, R * 2 + 2);
+      if (!(b.box.l < r.r && b.box.r > r.l && b.box.t < r.b && b.box.b > r.t)) continue;
+      if (b.hitSet.has(w)) return false;
+      if (w.cd > 0) return { target: w, solid: true };
+      w.hp -= 1; w.cd = 0.4;
+      w.spr.setTintFill(0xffffff); s.time.delayedCall(60, () => w.spr.active && w.spr.clearTint());
+      if (w.hp <= 0) {
+        w.alive = false; T.lost += 1; s.explode(x, WY); spark(x, WY); state.score += 500; s.cameras.main.shake(250, 0.012);
+        s.tweens.add({ targets: w.spr, x: x + 70, y: WY - 90, angle: 720, duration: 420, ease: 'Quad.out' });
+        s.tweens.add({ targets: w.spr, y: 300, alpha: 0, delay: 420, duration: 500, ease: 'Quad.in', onComplete: () => w.spr.destroy() });
+        for (let k = 0; k < 4; k += 1) s.time.delayedCall(k * 90, () => spark(x + k * 12, WY - k * 18));
       }
+      if (T.wheels.every((q) => !q.alive)) defeat();
+      return { target: w };
     }
-    const body = rect(T.x, T.top + 6, 200, 34);
-    if (b.box.l < body.r && b.box.r > body.l && b.box.t < body.b && b.box.b > body.t) { sfx.clink(); return { target: T, solid: true }; }
+    const body = rect(T.x, T.top + 4, 200, 30);
+    if (b.box.l < body.r && b.box.r > body.l && b.box.t < body.b && b.box.b > body.t) { sfx.clink(); spark(b.x, b.y); return { target: T, solid: true }; }
     return false;
   };
   function defeat() {
     T.dead = true; s.boss = null; state.score += 2000; sfx.boom();
+    T.warn = null; T.warnTxt.setVisible(false);
     s.clearEnemyShots();
     for (let i = 0; i < 16; i += 1) {
       s.time.delayedCall(300 + i * 40, () => s.dropGold(T.x + 40 + Math.random() * 120, T.top + 20, -40 - Math.random() * 220, -200 - Math.random() * 180));
     }
-    s.time.delayedCall(3400, () => s.levelClear());
+    s.time.delayedCall(2000, () => s.levelClear());
   }
   return T;
 }

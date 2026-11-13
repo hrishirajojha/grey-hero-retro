@@ -4,19 +4,19 @@ html, body, #root { margin: 0; height: 100%; background: #16110F; overflow: hidd
 #game-root canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
 
 .touch { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-.dpad { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: 18px; width: 150px; height: 150px; border-radius: 50%;
+.dpad { position: absolute; left: calc(var(--bar) / 2 - var(--pad) / 2); bottom: 14%; width: var(--pad); height: var(--pad); border-radius: 50%;
   background: rgba(22, 17, 15, 0.35); border: 2px solid rgba(243, 230, 200, 0.35); pointer-events: auto; touch-action: none; }
 .dp { position: absolute; background: rgba(243, 230, 200, 0.45); border: 2px solid rgba(22, 17, 15, 0.6); }
-.dp.u, .dp.d { left: 55px; width: 36px; height: 48px; }
-.dp.u { top: 8px; } .dp.d { bottom: 8px; }
-.dp.l, .dp.r { top: 55px; width: 48px; height: 36px; }
-.dp.l { left: 8px; } .dp.r { right: 8px; }
-.dp.c { left: 55px; top: 55px; width: 36px; height: 36px; background: rgba(242, 167, 27, 0.35); }
-.tbtns { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 18px; display: flex; gap: 16px; align-items: flex-end; pointer-events: none; }
-.tbtn { pointer-events: auto; touch-action: none; width: 78px; height: 78px; border-radius: 50%; font-family: "Press Start 2P", monospace; font-size: 10px;
+.dp.u, .dp.d { left: 37.5%; width: 25%; height: 32%; }
+.dp.u { top: 5%; } .dp.d { bottom: 5%; }
+.dp.l, .dp.r { top: 37.5%; width: 32%; height: 25%; }
+.dp.l { left: 5%; } .dp.r { right: 5%; }
+.dp.c { left: 37.5%; top: 37.5%; width: 25%; height: 25%; background: rgba(242, 167, 27, 0.35); }
+.tbtns { position: absolute; right: 0; width: var(--bar); bottom: 10%; display: flex; flex-direction: column; gap: 14px; align-items: center; pointer-events: none; }
+.tbtn { pointer-events: auto; touch-action: none; width: var(--btn); height: var(--btn); border-radius: 50%; font-family: "Press Start 2P", monospace; font-size: 10px;
   color: #16110F; border: 3px solid rgba(22, 17, 15, 0.8); opacity: 0.7; transition: transform 60ms ease, opacity 60ms ease; -webkit-tap-highlight-color: transparent; }
-.tbtn.jump { background: #7FC8D0; margin-bottom: 40px; }
-.tbtn.fire { background: #F2A71B; width: 88px; height: 88px; }
+.tbtn.jump { background: #7FC8D0; }
+.tbtn.fire { background: #F2A71B; }
 .tbtn.on { transform: scale(0.92); opacity: 0.95; }
 
 .rotate { position: absolute; inset: 0; z-index: 20; background: #16110F; color: #F3E6C8; display: flex; flex-direction: column; align-items: center; justify-content: center;

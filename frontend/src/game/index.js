@@ -4,16 +4,19 @@ import { Title } from './scenes/Title';
 import { HowTo } from './scenes/HowTo';
 import { Story, Clear, GameOver, End, HUD } from './scenes/Cards';
 import Level from './scenes/Level';
-import { W, H, state, newGame } from './config';
+import { W, H, state, newGame, bus, isTouch } from './config';
 import { unlock } from './audio';
 
+// On touch devices, keep side bars wide enough for the D-pad and buttons
 function fit(game) {
   const vw = window.innerWidth; const vh = window.innerHeight;
-  const z = Math.min(vw / W, vh / H);
+  const side = isTouch() ? Math.min(170, Math.max(112, vw * 0.15)) : 0;
+  const z = Math.min((vw - side * 2) / W, vh / H);
   const zi = Math.floor(z);
   const zoom = zi >= 1 && zi / z >= 0.86 ? zi : z;
   game.scale.setZoom(zoom);
   game.scale.refresh();
+  bus.emit('layout', { bar: (vw - W * zoom) / 2 });
 }
 
 export function createGame(parent) {

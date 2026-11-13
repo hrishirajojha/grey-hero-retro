@@ -47,10 +47,18 @@ function Btn({ name, label, className }) {
 
 function TouchControls() {
   const [show, setShow] = useState(false);
-  useEffect(() => { const f = (v) => setShow(v && isTouch()); bus.on('gameplay', f); return () => bus.off('gameplay', f); }, []);
+  const [bar, setBar] = useState(130);
+  useEffect(() => {
+    const f = (v) => setShow(v && isTouch()); const l = (d) => setBar(d.bar);
+    bus.on('gameplay', f); bus.on('layout', l);
+    return () => { bus.off('gameplay', f); bus.off('layout', l); };
+  }, []);
   if (!show) return null;
+  const pad = Math.max(96, Math.min(150, bar - 12));
+  const btn = Math.max(64, Math.min(88, bar - 20));
+  const style = { '--bar': `${bar}px`, '--pad': `${pad}px`, '--btn': `${btn}px` };
   return (
-    <div className="touch" data-testid="touch-controls">
+    <div className="touch" data-testid="touch-controls" style={style}>
       <DPad />
       <div className="tbtns"><Btn name="jump" label="JUMP" className="jump" /><Btn name="fire" label="FIRE" className="fire" /></div>
     </div>

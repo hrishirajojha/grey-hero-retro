@@ -4,6 +4,7 @@ import { Title } from './scenes/Title';
 import { HowTo } from './scenes/HowTo';
 import { Story, Clear, GameOver, End, HUD } from './scenes/Cards';
 import Level from './scenes/Level';
+import { BossIntro } from './scenes/BossIntro';
 import { W, H, state, newGame, bus, isTouch } from './config';
 import { unlock } from './audio';
 
@@ -25,7 +26,7 @@ export function createGame(parent) {
     pixelArt: true, roundPixels: true, antialias: false,
     scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.CENTER_BOTH },
     input: { activePointers: 4 }, fps: { target: 60, smoothStep: true },
-    scene: [Boot, Title, HowTo, Story, Level, HUD, Clear, GameOver, End, Preview],
+    scene: [Boot, Title, HowTo, Story, BossIntro, Level, HUD, Clear, GameOver, End, Preview],
   });
   const onResize = () => fit(game);
   window.addEventListener('resize', onResize);

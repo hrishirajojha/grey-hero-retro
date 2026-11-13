@@ -1,3 +1,4 @@
+import { buzz } from './haptics';
 import { moveBody, box } from './physics';
 import { sfx } from './audio';
 
@@ -134,7 +135,7 @@ export class Hero {
 
   hurt(bars = 2) {
     if (this.inv > 0 || !this.alive || this.s.demo) return;
-    this.s.energy -= bars;
+    this.s.energy -= bars; buzz(45);
     this.s.cameras.main.shake(120, 0.008);
     if (this.s.energy <= 0) { this.s.energy = 0; this.die(); return; }
     sfx.hurt();
@@ -143,6 +144,7 @@ export class Hero {
 
   die(water = false) {
     if (!this.alive) return;
+    buzz([80, 40, 120]);
     this.state = 'dead'; this.deadT = 0; this.water = water; this.ladder = null;
     this.vx = water ? 0 : -this.facing * 110; this.vy = water ? 0 : -220; this.h = 20;
     if (water) { sfx.splash(); this.spr.setVisible(false); this.s.splash(this.x, this.s.L.deathY); } else sfx.die();

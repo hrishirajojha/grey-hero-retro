@@ -26,3 +26,10 @@ html, body, #root { margin: 0; height: 100%; background: #16110F; overflow: hidd
 .phone { width: 44px; height: 76px; border: 6px solid #F3E6C8; border-radius: 6px; position: relative; animation: rot 1.8s steps(6) infinite; image-rendering: pixelated; }
 .phone .screen { position: absolute; inset: 4px; background: #E2557B; }
 @keyframes rot { 0%, 20% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+
+.swap { position: absolute; top: 34px; left: calc(var(--bar) / 2 - 34px); width: 68px; height: 38px; pointer-events: auto; touch-action: none;
+  font-family: "Press Start 2P", monospace; font-size: 8px; line-height: 12px; color: #F3E6C8; background: rgba(22, 17, 15, 0.6);
+  border: 2px solid rgba(243, 230, 200, 0.45); border-radius: 6px; -webkit-tap-highlight-color: transparent; }
+.lefty .dpad { left: auto; right: calc(var(--bar) / 2 - var(--pad) / 2); }
+.lefty .tbtns { right: auto; left: 0; }
+.lefty .swap { left: auto; right: calc(var(--bar) / 2 - 34px); }

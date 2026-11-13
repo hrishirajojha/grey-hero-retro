@@ -96,6 +96,18 @@ export const sfx = {
   zap() { if (!ok()) return; const t = now(); noise(t, 0.25, 0.2, 'bandpass', 2000, sfxG, 2); tone(900, t, 0.2, 'sawtooth', 0.08, sfxG, 120); },
   steam() { if (!ok()) return; noise(now(), 0.7, 0.07, 'highpass', 3000); },
   clear() { if (!ok()) return; const t = now(); [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * 0.11, 0.2, 'square', 0.1)); },
+  sting() {
+    if (!ok()) return; const t = now();
+    noise(t, 1.4, 0.35, 'lowpass', 900, sfxG, 1, 80); tone(98, t, 1.4, 'triangle', 0.35, sfxG, 41);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2200; f.connect(sfxG);
+    [[220, 233], [277, 262], [330, 311]].forEach(([a, b], i) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(a, t + 0.05); o.frequency.linearRampToValueAtTime(b, t + 1.2);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07 - i * 0.01, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+      o.connect(g); g.connect(f); o.start(t); o.stop(t + 1.6);
+    });
+    noise(t + 0.02, 1.2, 0.12, 'highpass', 6000);
+  },
   taunt() { if (!ok()) return; const t = now(); tone(160, t, 0.15, 'sawtooth', 0.06, sfxG, 120); tone(130, t + 0.15, 0.2, 'sawtooth', 0.06, sfxG, 90); },
 };
 

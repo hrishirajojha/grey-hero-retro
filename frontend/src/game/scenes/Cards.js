@@ -27,7 +27,7 @@ export class Story extends Phaser.Scene {
     if (this.n < this.full.length) { this.n = this.full.length; this.t.setText(this.full); return; }
     if (this.leaving) return; this.leaving = true;
     state.level = this.i;
-    this.scene.start('Level', { level: this.i });
+    if (this.i === 3) this.scene.start('BossIntro'); else this.scene.start('Level', { level: this.i });
   }
   update(_t, dms) {
     const E = this.edges.poll();

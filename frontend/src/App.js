@@ -48,6 +48,8 @@ function Btn({ name, label, className }) {
 function TouchControls() {
   const [show, setShow] = useState(false);
   const [bar, setBar] = useState(130);
+  const [lefty, setLefty] = useState(() => localStorage.getItem('dhish_lefty') === '1');
+  const swap = (e) => { e.preventDefault(); const v = !lefty; setLefty(v); localStorage.setItem('dhish_lefty', v ? '1' : '0'); };
   useEffect(() => {
     const f = (v) => setShow(v && isTouch()); const l = (d) => setBar(d.bar);
     bus.on('gameplay', f); bus.on('layout', l);
@@ -58,7 +60,10 @@ function TouchControls() {
   const btn = Math.max(64, Math.min(88, bar - 20));
   const style = { '--bar': `${bar}px`, '--pad': `${pad}px`, '--btn': `${btn}px` };
   return (
-    <div className="touch" data-testid="touch-controls" style={style}>
+    <div className={`touch ${lefty ? 'lefty' : ''}`} data-testid="touch-controls" style={style}>
+      <button type="button" className="swap" data-testid="touch-swap-hands-button" onPointerUp={swap} aria-label="Swap controls for left or right hand">
+        {lefty ? 'LEFTY' : 'RIGHTY'}<br />SWAP
+      </button>
       <DPad />
       <div className="tbtns"><Btn name="jump" label="JUMP" className="jump" /><Btn name="fire" label="FIRE" className="fire" /></div>
     </div>

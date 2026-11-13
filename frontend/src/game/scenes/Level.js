@@ -1,3 +1,4 @@
+import { buzz } from '../haptics';
 import Phaser from 'phaser';
 import { LEVELS, ROOF_Y } from '../levels';
 import { Hero } from '../hero';
@@ -410,13 +411,13 @@ export default class Level extends Phaser.Scene {
       if (!pop && pointInSolid(b.x, b.y, this.solids)) { this.bubblePop(b.x, b.y); pop = true; }
       if (!pop && target && target.bubbleHit) {
         const r = target.bubbleHit(b);
-        if (r) { if (r.solid || !b.pierce) { this.bubblePop(b.x, b.y); pop = true; } else { b.hitSet.add(r.target); this.burstFx(b.x, b.y, 0.7); } }
+        if (r) { buzz(15); if (r.solid || !b.pierce) { this.bubblePop(b.x, b.y); pop = true; } else { b.hitSet.add(r.target); this.burstFx(b.x, b.y, 0.7); } }
       }
       if (!pop) {
         for (const e of this.enemies) {
           if (e.dead || b.hitSet.has(e) || (e.hittable && !e.hittable())) continue;
           if (overlap(b.box, enemyBox(e))) {
-            e.hit(b.dmg);
+            e.hit(b.dmg); buzz(15);
             if (!b.pierce) { this.bubblePop(b.x, b.y); pop = true; break; }
             b.hitSet.add(e); this.burstFx(b.x, b.y, 0.7); sfx.burst();
           }

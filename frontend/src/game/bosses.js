@@ -1,3 +1,4 @@
+import { buzz } from './haptics';
 import { ROOF_Y } from './levels';
 import { sfx, playMusic } from './audio';
 import { state } from './config';
@@ -93,7 +94,7 @@ export function makeSeth(s) {
     const m = cand.length ? cand[Math.floor(Math.random() * cand.length)] : intact()[0];
     if (!m) return;
     m.broken = true; m.frame.setTexture('mirrorBroken'); m.img.setVisible(false);
-    if (!silent) { sfx.shatter(); s.shards(m.x, MTOP + 60, 18); s.cameras.main.shake(300, 0.012); }
+    if (!silent) { buzz([60, 30, 90]); sfx.shatter(); s.shards(m.x, MTOP + 60, 18); s.cameras.main.shake(300, 0.012); }
   }
   function swap() {
     const opts = intact().filter((m) => m.i !== B.real);
@@ -167,7 +168,7 @@ export function makeSeth(s) {
     s.time.delayedCall(900, () => {
       B.mirrors.forEach((m, k) => s.time.delayedCall(k * 180, () => {
         if (!m.broken) { m.frame.setTexture('mirrorBroken'); m.broken = true; }
-        m.img.setVisible(false); sfx.shatter(); s.shards(m.x, MTOP + 60, 26);
+        m.img.setVisible(false); sfx.shatter(); buzz([60, 30, 90]); s.shards(m.x, MTOP + 60, 26);
       }));
       s.time.delayedCall(800, () => { s.cameras.main.flash(500, 255, 255, 255); s.cameras.main.shake(700, 0.02); s.shards(240, 120, 60); sfx.boom(); });
     });

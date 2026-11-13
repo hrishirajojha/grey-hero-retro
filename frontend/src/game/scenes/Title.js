@@ -45,7 +45,7 @@ export class Title extends Phaser.Scene {
     this.menu.texts.forEach((t) => t.setVisible(false)); this.menu.arrow.setVisible(false);
     const panel = this.add.rectangle(240, 150, 250, 170, 0x16110f, 0.95).setStrokeStyle(2, 0xf2a71b).setDepth(25);
     const head = txt(this, 240, 76, 'LEVEL SELECT', 8, C.rani).setOrigin(0.5).setDepth(30);
-    const go = (lv, startAt) => () => { newGame(); state.level = lv; stopMusic(); this.scene.start('Level', { level: lv, startAt }); };
+    const go = (lv, startAt) => () => { newGame(); state.level = lv; stopMusic(); if (lv === 3) this.scene.start('BossIntro'); else this.scene.start('Level', { level: lv, startAt }); };
     const items = [
       ...LEVEL_NAMES.map((n, i) => ({ label: `${i + 1} ${n}`, cb: go(i) })),
       { label: '2B GOLD TANKER', cb: go(1, 'boss') },

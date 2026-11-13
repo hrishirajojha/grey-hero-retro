@@ -19,6 +19,7 @@ User choices: share link = window.location.origin + ?utm_source=share&utm_medium
 - 2026-06: HOW TO PLAY redesigned into 2 pages (keycaps → mini hero sprite → label; pickups 2x2 and tips; touch version shows the on-screen buttons)
 - 2026-06: Favicon and app icons + manifest; page title and theme-color set
 - 2026-06: On touch devices, the game canvas leaves side bars (112–170px each); the D-pad sits in the left bar and the JUMP/FIRE buttons stack in the right bar, sized to the bar (buttons at least 64px), so controls never cover gameplay
+- 2026-06: Left-hand mode (SWAP button in the D-pad bar, saved in localStorage 'dhish_lefty'); poster-style SETH KAALIDAS boss intro card with a dramatic sting (BossIntro scene, before the Mirror Den, skippable); vibration via navigator.vibrate on punch hits, getting hurt or knocked down, and mirror shatters (Android only)
 - The END CARD debug entry no longer saves a fake high score. Touch pointer capture is now error-safe
 
 ## Backlog

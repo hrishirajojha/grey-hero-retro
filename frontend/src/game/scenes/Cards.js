@@ -79,9 +79,8 @@ export class GameOver extends Phaser.Scene {
     this.add.rectangle(0, 0, 480, 270, 0x16110f).setOrigin(0);
     this.add.image(0, 0, 'grain').setOrigin(0).setAlpha(0.7);
     this.add.image(240, 210, 'hero', 'hero_knockdown_02').setOrigin(0.5, 1);
-    title(this, 240, 70, 'PICTURE ABHI', 40, C.paper, C.red);
-    title(this, 240, 112, 'BAAKI HAI', 40, C.marigold, C.red);
-    txt(this, 240, 146, "(the film isn't over yet)", 8, C.lteal).setOrigin(0.5);
+    title(this, 240, 76, 'DON KO PAKDNA MUSHQIL HI NAHI', 22, C.paper, C.red);
+    title(this, 240, 114, 'NAMUMKIN HAI', 40, C.marigold, C.red);
     txt(this, 240, 170, `SCORE ${pad(state.score)}`, 8, C.paper).setOrigin(0.5);
     this.m = menu(this, [{ label: 'RETRY', cb: () => this.retry(), x: 160, y: 222 }, { label: 'SHARE SCORE', cb: () => share('score', state.score), x: 160, y: 250 },
       { label: 'TITLE', cb: () => this.scene.start('Title'), x: 320, y: 222 }, { label: 'SHARE GAME', cb: () => share('game'), x: 320, y: 250 }], 240, 222, 28, 0.5, true);

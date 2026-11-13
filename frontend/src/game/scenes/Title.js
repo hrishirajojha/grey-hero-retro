@@ -11,7 +11,7 @@ export class Title extends Phaser.Scene {
     this.edges = new Edges(); this.idle = 0; this.demo = false; this.demoT = 0; this.taps = 0; this.secret = ''; this.leaving = false; this.sel = null;
     this.bgLayer = this.add.container(0, 0, [this.add.image(0, 0, 'bg_title').setOrigin(0), this.add.image(0, 0, 'grain').setOrigin(0).setAlpha(0.6)]);
     this.hero = this.add.image(240, 266, 'hero', 'hero_front_big').setOrigin(0.5, 1);
-    this.logo = title(this, 240, 48, 'DHISHKYAON!', 52, C.marigold, C.red).setInteractive();
+    this.logo = title(this, 240, 48, 'SHEHENSHAH', 52, C.marigold, C.red).setInteractive();
     this.tag = txt(this, 240, 86, 'The legend is back.', 8, C.paper, { stroke: C.black, strokeThickness: 3 }).setOrigin(0.5);
     this.strip = this.add.rectangle(0, 246, 480, 18, 0x16110f, 0.85).setOrigin(0);
     this.blink = txt(this, 240, 255, isTouch() ? 'TAP TO START' : 'PRESS START', 8, C.marigold).setOrigin(0.5);

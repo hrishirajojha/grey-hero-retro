@@ -34,6 +34,8 @@ User choices: share link = window.location.origin + ?utm_source=share&utm_medium
 
 - 2026-06: Flame combo bonus: every 3-kills-in-2s combo gives +300 with a big 'AAG COMBO x3 / +300' pop-up and flames (AAG voice still follows bark rules). Fixed Title intro-line callback running after the Title scene was left.
 
+- 2026-06: Title screen logo now reads 'SHEHENSHAH' (game name elsewhere stays DHISHKYAON!). GAME OVER headline 'PICTURE ABHI BAAKI HAI' + '(the film isn't over yet)' removed, replaced by 'DON KO PAKDNA MUSHQIL HI NAHI / NAMUMKIN HAI'.
+
 ## Backlog
 - P1: Real-device mobile playtest for touch feel and controls overlapping the hero
 - P2: Online leaderboard; extra difficulty modes; more goon variety

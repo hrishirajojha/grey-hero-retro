@@ -36,6 +36,8 @@ User choices: share link = window.location.origin + ?utm_source=share&utm_medium
 
 - 2026-06: Title screen logo now reads 'SHEHENSHAH' (game name elsewhere stays DHISHKYAON!). GAME OVER headline 'PICTURE ABHI BAAKI HAI' + '(the film isn't over yet)' removed, replaced by 'DON KO PAKDNA MUSHQIL HI NAHI / NAMUMKIN HAI'.
 
+- 2026-06: Renamed game to SHEHENSHAH in browser tab, meta description, manifest name/short_name, application-name + apple-mobile-web-app-title, share messages, score poster title/file name, rotate-phone note. In-game punch bubbles and Seth-defeat shout stay 'DHISHKYAON!'.
+
 ## Backlog
 - P1: Real-device mobile playtest for touch feel and controls overlapping the hero
 - P2: Online leaderboard; extra difficulty modes; more goon variety

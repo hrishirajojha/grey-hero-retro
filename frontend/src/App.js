@@ -165,7 +165,7 @@ function RotateOverlay() {
     <div className="rotate" data-testid="rotate-overlay">
       <div className="phone"><div className="screen" /></div>
       <p>ROTATE YOUR PHONE</p>
-      <small>DHISHKYAON! plays in landscape</small>
+      <small>SHEHENSHAH plays in landscape</small>
     </div>
   );
 }

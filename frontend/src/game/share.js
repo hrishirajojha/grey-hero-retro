@@ -7,10 +7,10 @@ export async function share(kind, score = 0) {
   if (ui.shareOpen) return;
   const url = shareLink(kind);
   const text = kind === 'score'
-    ? `I scored ${score} in DHISHKYAON! 🥊 The legend is back. Can you beat me? ${url}`
-    : `This retro desi action game is crazy 🔥 Play DHISHKYAON! ${url}`;
+    ? `I scored ${score} in SHEHENSHAH 🥊 The legend is back. Can you beat me? ${url}`
+    : `This retro desi action game is crazy 🔥 Play SHEHENSHAH ${url}`;
   if (isTouch() && navigator.share) {
-    try { await navigator.share({ title: 'DHISHKYAON!', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.share({ title: 'SHEHENSHAH', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
   ui.shareOpen = true;
   bus.emit('share', { text, url });

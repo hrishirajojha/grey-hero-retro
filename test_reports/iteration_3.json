@@ -1,0 +1,29 @@
+{
+  "summary": "Frontend-only test of the joystick fix and the speedrun timer. Mobile context 844x390 (hasTouch, isMobile); the stick was driven with synthetic touch PointerEvents at offsets from the dpad centre (r = 57.3px). ALL PASS: dead zone 0.1r gives vx 0, h 44, idle. Right: x 60->190, vx 112. Left: vx -112. Up-right 45° + fire: x keeps going up (60->193), cur 'runshoot', bubbles vx 176.8 / vy -176.8. Up-left: the mirror of that. Down-right 45°: runs (vx 112), h stays 44. Straight down: h 22, crouch, x fixed. Straight up + fire: vx 0, cur 'up', bubbles (0,-250). 30° off vertical (0.5r,-0.87r): moves right, runshoot, diagonal bubbles. Ladder (go(2), ladder x 145, bottom 896): stick up -> state 'climb', y 896->835. Up-right at the ladder base does not grab it (it runs right, state stays 'normal'). Knob: transform follows the finger and is clamped to 0.6r (34.4px) on a 3r drag, recentres to 0,0 on release. The base rect does not change. Desktop 1920x1080: touch controls are hidden. D/A move, W jumps (vy -246), S crouches (h 22), J fires (punch), K+Space aims up (0,-250), K+D+J stays still (x fixed, vx 0) with cur 'diag' and bubble (177,-177), W climbs the ladder. Timer: Enter on the title -> fullRun true. runTime counts in the Level, is frozen while paused (2.87 -> 2.87 over 2s) and resumes. The End card shows RUN TIME 0:03.86 and NEW BEST TIME!, and localStorage dhishkyaon_best_time is saved. A slower run does not overwrite it. End with {debug:true} does not save, even with fullRun forced true and a faster time. SAVE POSTER downloads dhishkyaon-4321.png (valid PNG, 1080x1350) with the line 'TIME m:ss.cc   HIGH SCORE'. No page errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "End card (Cards.js End, around y 200-244)", "issues": ["The RUN TIME value (size 10, red text with a paper stroke) and 'NEW BEST TIME!' (red) sit on the red sunburst stripes and are hard to read. The RUN TIME digits look washed out and blurry in the screenshot. Give them a black backing box (like the menu items) or a black stroke, and use size 8 or 16 to keep pixel-crisp scaling."]},
+      {"screen": "Poster PNG footer", "issues": ["The 'TIME ...   HIGH SCORE ...' line (y 1310) is black text over red sunburst dots and sits very close to 'Made with Emergent' just under it. Put the line on a paper or black band, or move it into the black banner. The DHISHKYAON! title also touches the left and right edges of the poster."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: improve the contrast of RUN TIME and NEW BEST TIME on the End card (backing box or black stroke, integer font size).",
+    "Optional: give the poster's TIME/HIGH SCORE line a solid band and more spacing from 'Made with Emergent'."
+  ],
+  "critical_code_review_comments": [
+    "stickState: on a ladder, a stick that drifts more than 0.3r sideways turns climb into diag (climb false), so the hero stops mid-ladder. The same goes for down: down needs s==2 and !horiz. Consider ignoring horiz while hero.state==='climb' (for example, also pass a raw up/down flag). This is a UX nicety and matches the spec as written.",
+    "snapshot(): touch climb is suppressed while fire is held (touch.climb && !held('fire')). Up + fire at a ladder base aims up instead of climbing. This looks intentional; just confirm.",
+    "At the camera's left edge the hero is clamped (x 8) but vx stays -112, so the run/runshoot animation plays in place. This was already the case before this change.",
+    "saveBestTime runs again every time End.create runs. That is harmless because it only writes when the time is faster."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "100% of the requested checks pass; 2 cosmetic design notes"},
+  "seed_data_creation": "none (localStorage only, in the throwaway test browser contexts)",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Mobile: browser.new_context(viewport 844x390, has_touch, is_mobile). Dispatch PointerEvent(pointerdown/pointermove/pointerup, pointerType 'touch', pointerId 7) on [data-testid=touch-dpad] at centre + f*r. Fire uses the same approach on [data-testid=touch-fire-button]. Define helpers as evaluate() arrow functions with args; defining window.* helper functions in one evaluate and calling them later gave odd errors in this tool. Level scene: game.scene.getScene('Level'), which has .ladders, .bubbles (vx, vy) and .hero (x, y, vx, h, cur, state). To reach End with fullRun kept, stop all scenes and then game.scene.start('End'), because go() resets state with newGame()."
+}

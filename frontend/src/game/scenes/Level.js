@@ -8,7 +8,7 @@ import { makeTruck, makeSeth } from '../bosses';
 import { box, overlap, groundBelow, pointInSolid, moveBody } from '../physics';
 import { Edges, snapshot } from '../input';
 import { sfx, playMusic, stopMusic, toggleMute } from '../audio';
-import { state, bus, LEVEL_NAMES, txt, title, C, N, FONT } from '../config';
+import { state, bus, LEVEL_NAMES, txt, title, C, N, FONT, isTouch } from '../config';
 
 const SPEED = { dhish: 250, spread: 250, pierce: 310 };
 
@@ -28,7 +28,7 @@ export default class Level extends Phaser.Scene {
       duckTxt: null, vadaT: undefined, truckVada: false, lastCam: 0,
     });
     this.edges = new Edges();
-    this.chatter = new Chatter(this);
+    this.chatter = new Chatter(this); this.lowFx = isTouch();
     this.cameras.main.setBounds(0, 0, L.width, L.height).setRoundPixels(true);
     this.buildBackground();
     this.buildWorld();
@@ -164,6 +164,8 @@ export default class Level extends Phaser.Scene {
   warn(x, y, dur, cb) { this.warns.push({ x, y, t: dur, cb }); }
 
   particles(x, y, tint, n = 8, sp = 140, key = 'px', grav = 400) {
+    if (this.lowFx) n = Math.ceil(n / 2);
+    if (this.fx.length > 90) return;
     for (let i = 0; i < n; i += 1) {
       const a = Math.random() * Math.PI * 2; const v = sp * (0.4 + Math.random() * 0.8);
       const spr = this.add.image(x, y, key).setDepth(70).setTint(tint);
@@ -250,7 +252,7 @@ export default class Level extends Phaser.Scene {
     this.tweens.add({ targets: t, scale: 1, alpha: 1, delay: 200, duration: 260, ease: 'Back.out' });
   }
 
-  pause() { this.scene.pause(); this.scene.get('HUD').setPaused(true); }
+  pause(auto = false) { this.scene.pause(); this.scene.get('HUD').setPaused(true, auto); }
 
   // ---------- demo AI ----------
   ai(dt) {
@@ -315,7 +317,7 @@ export default class Level extends Phaser.Scene {
       if (target > cam.scrollX) cam.scrollX = Math.round(target);
       if (L.bossX && !this.truck && cam.scrollX >= L.bossX - 1 && !this.demo) this.truck = makeTruck(this);
     } else if (L.type === 'v') {
-      const target = Phaser.Math.Clamp(h.y - 165, 0, L.height - 270);
+      const target = Phaser.Math.Clamp(h.y - 185, 0, L.height - 270);
       cam.scrollY += (target - cam.scrollY) * Math.min(1, dt * 6);
       cam.scrollY = Math.round(cam.scrollY);
     }
@@ -436,13 +438,13 @@ export default class Level extends Phaser.Scene {
       if (!pop && pointInSolid(b.x, b.y, this.solids)) { this.bubblePop(b.x, b.y); pop = true; }
       if (!pop && target && target.bubbleHit) {
         const r = target.bubbleHit(b);
-        if (r) { buzz(15); if (r.solid || !b.pierce) { this.bubblePop(b.x, b.y); pop = true; } else { b.hitSet.add(r.target); this.burstFx(b.x, b.y, 0.7); } }
+        if (r) { buzz(10); if (r.solid || !b.pierce) { this.bubblePop(b.x, b.y); pop = true; } else { b.hitSet.add(r.target); this.burstFx(b.x, b.y, 0.7); } }
       }
       if (!pop) {
         for (const e of this.enemies) {
           if (e.dead || b.hitSet.has(e) || (e.hittable && !e.hittable())) continue;
           if (overlap(b.box, enemyBox(e))) {
-            e.hit(b.dmg); buzz(15);
+            e.hit(b.dmg); buzz(10);
             if (!b.pierce) { this.bubblePop(b.x, b.y); pop = true; break; }
             b.hitSet.add(e); this.burstFx(b.x, b.y, 0.7); sfx.burst();
           }

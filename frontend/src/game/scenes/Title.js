@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { txt, title, menu, C, getHi, pad, newGame, state, isTouch, LEVEL_NAMES } from '../config';
+import { txt, title, menu, C, getHi, pad, newGame, state, isTouch, LEVEL_NAMES, bus } from '../config';
 import { Edges, onKey } from '../input';
 import { playMusic, sfx, stopMusic } from '../audio';
 
@@ -24,7 +24,8 @@ export class Title extends Phaser.Scene {
       this.secret = (this.secret + (e.key || '').toUpperCase()).slice(-5);
       if (this.secret === 'DHISH') { this.secret = ''; this.openSelect(); }
     });
-    this.events.once('shutdown', () => { this.offKey(); if (this.demo) this.scene.stop('Level'); });
+    bus.emit('title', true);
+    this.events.once('shutdown', () => { bus.emit('title', false); this.offKey(); if (this.demo) this.scene.stop('Level'); });
     playMusic('title');
   }
 
@@ -53,7 +54,7 @@ export class Title extends Phaser.Scene {
       { label: 'SPRITE PREVIEW', cb: () => this.scene.start('Preview') },
       { label: 'BACK', cb: () => { [panel, head].forEach((o) => o.destroy()); this.sel.destroy(); this.sel = null; this.menu.texts.forEach((t) => t.setVisible(true)); this.menu.arrow.setVisible(true); } },
     ];
-    this.sel = menu(this, items, 150, 94, 16, 0);
+    this.sel = menu(this, items, 150, 94, 16, 0, true);
   }
 
   startDemo() {

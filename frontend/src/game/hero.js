@@ -60,7 +60,7 @@ export class Hero {
       return this.updateClimb(dt, I, E);
     }
 
-    if (E.jump && this.onGround) { this.vy = -JUMP; this.onGround = false; sfx.jump(); }
+    if (E.jump && this.onGround) { this.vy = -JUMP; this.onGround = false; sfx.jump(); buzz(10); }
     if (!I.jump && this.vy < -140) this.vy = -140;
     moveBody(this, dt, this.s.solids);
     if (this.s.L.type !== 'v' || true) this.clampToCamera();
@@ -135,7 +135,7 @@ export class Hero {
 
   hurt(bars = 2) {
     if (this.inv > 0 || !this.alive || this.s.demo) return;
-    this.s.energy -= bars; buzz(45);
+    this.s.energy -= bars; buzz(10);
     this.s.cameras.main.shake(120, 0.008);
     if (this.s.energy <= 0) { this.s.energy = 0; this.die(); return; }
     sfx.hurt();

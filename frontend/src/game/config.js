@@ -50,11 +50,13 @@ export const getBestTime = () => parseFloat(localStorage.getItem('dhishkyaon_bes
 export const saveBestTime = (t) => { const b = getBestTime(); if (!b || t < b) { localStorage.setItem('dhishkyaon_best_time', String(t)); return true; } return false; };
 
 // Generic keyboard/touch menu: items = [{label, cb}]
-export function menu(scene, items, x, y, gap = 16, align = 0) {
+export function menu(scene, items, x, y, gap = 16, align = 0, compact = false) {
   let sel = 0;
+  if (isTouch() && !compact && gap < 34) { y -= ((items.length - 1) * (34 - gap)) / 2; gap = 34; }
   const texts = items.map((it, i) => {
-    const t = txt(scene, x, y + i * gap, it.label, 8, C.paper).setOrigin(align, 0.5).setDepth(30)
-      .setInteractive({ useHandCursor: true }).setPadding(4, 4, 4, 4);
+    const t = txt(scene, x, y + i * gap, it.label, 8, C.paper).setOrigin(align, 0.5).setDepth(30).setPadding(4, 4, 4, 4);
+    const hh = Math.max(16, Math.min(34, gap));
+    t.setInteractive({ hitArea: new Phaser.Geom.Rectangle(-24, t.height / 2 - hh / 2, t.width + 48, hh), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
     t.on('pointerover', () => { sel = i; draw(); });
     t.on('pointerup', () => it.cb());
     return t;

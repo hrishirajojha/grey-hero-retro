@@ -110,7 +110,7 @@ export class End extends Phaser.Scene {
     this.m = menu(this, [{ label: 'PLAY AGAIN', cb: () => { newGame(true); this.scene.start('Story', { i: 0 }); } }, { label: 'SHARE SCORE', cb: () => this.share() }, { label: 'SAVE POSTER', cb: () => this.poster() }], 458, 126, 20, 1);
     this.m.texts.forEach((t) => t.setBackgroundColor(C.black));
     txt(this, 240, 264, 'Made with Emergent', 8, C.black, { stroke: C.paper, strokeThickness: 2 }).setOrigin(0.5);
-    this.toast = txt(this, 458, 192, '', 8, C.black, { backgroundColor: C.marigold, padding: { x: 3, y: 3 } }).setOrigin(1, 0.5).setVisible(false);
+    this.toast = txt(this, 458, 206, '', 8, C.black, { backgroundColor: C.marigold, padding: { x: 3, y: 3 } }).setOrigin(1, 0.5).setVisible(false);
     playMusic('title'); sfx.clear();
   }
   async share() {
@@ -148,15 +148,19 @@ export class HUD extends Phaser.Scene {
     this.pIcon = this.add.image(222, 8, 'chai0').setScale(0.75);
     this.pTxt = txt(this, 234, 4, '', 8, C.rani);
     this.spark = this.add.graphics();
-    this.mute = this.add.image(442, 8, 'spkOn').setInteractive({ useHandCursor: true }).on('pointerup', () => toggleMute());
+    this.mute = this.add.image(424, 8, 'spkOn').setInteractive({ useHandCursor: true }).on('pointerup', () => toggleMute());
     this.pauseBtn = this.add.image(466, 8, 'pauseIcon').setInteractive({ useHandCursor: true }).on('pointerup', () => { if (!this.paused) this.scene.get('Level').pause(); });
-    this.mute.input.hitArea.setTo(-6, -4, 24, 18); this.pauseBtn.input.hitArea.setTo(-6, -4, 22, 18);
+    this.mute.input.hitArea.setTo(-10, -8, 32, 36); this.pauseBtn.input.hitArea.setTo(-14, -8, 38, 36);
     this.bossName = txt(this, 240, 20, '', 8, C.paper, { stroke: C.black, strokeThickness: 3 }).setOrigin(0.5, 0);
     this.pauseLayer = this.add.container(0, 0).setVisible(false).setDepth(10);
-    this.pauseLayer.add([this.add.rectangle(0, 0, 480, 270, 0x16110f, 0.75).setOrigin(0), title(this, 240, 100, 'PAUSED', 36, C.paper, C.red)]);
+    const dim = this.add.rectangle(0, 0, 480, 270, 0x16110f, 0.75).setOrigin(0).setInteractive();
+    dim.on('pointerup', () => { if (this.auto) this.resume(); });
+    this.tapTxt = txt(this, 240, 130, 'TAP TO RESUME', 8, C.marigold).setOrigin(0.5);
+    this.pauseLayer.add([dim, title(this, 240, 96, 'PAUSED', 36, C.paper, C.red), this.tapTxt]);
   }
-  setPaused(p) {
-    this.paused = p; this.pauseLayer.setVisible(p); this.edges = new Edges();
+  setPaused(p, auto = false) {
+    this.paused = p; this.auto = p && auto; this.pauseLayer.setVisible(p); this.edges = new Edges();
+    this.tapTxt.setText(isTouch() ? 'TAP TO RESUME' : 'PRESS START TO RESUME').setVisible(this.auto);
     if (p) {
       this.pm = menu(this, [{ label: 'RESUME', cb: () => this.resume() }, { label: 'QUIT TO TITLE', cb: () => this.quit() }], 240, 150, 18, 0.5);
       this.pm.texts.forEach((t) => t.setDepth(11)); this.pm.arrow.setDepth(11);

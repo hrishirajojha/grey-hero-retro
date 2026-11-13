@@ -3,6 +3,22 @@ import '@/App.css';
 import { setTouch } from '@/game/input';
 import { bus, isTouch } from '@/game/config';
 
+// Stop the browser from zooming, scrolling or opening menus during play
+function useNoGestures() {
+  useEffect(() => {
+    const block = (e) => { if (e.cancelable) e.preventDefault(); };
+    const opts = { passive: false };
+    document.addEventListener('touchmove', block, opts);
+    document.addEventListener('gesturestart', block, opts);
+    document.addEventListener('dblclick', block, opts);
+    document.addEventListener('contextmenu', block, opts);
+    let last = 0;
+    const noDoubleTap = (e) => { const t = Date.now(); if (t - last < 320 && e.cancelable && !e.target.closest('button')) e.preventDefault(); last = t; };
+    document.addEventListener('touchend', noDoubleTap, opts);
+    return () => { ['touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach((n) => document.removeEventListener(n, block, opts)); document.removeEventListener('touchend', noDoubleTap, opts); };
+  }, []);
+}
+
 function useGame(ref) {
   useEffect(() => {
     let game = null; let cancelled = false;
@@ -45,7 +61,7 @@ function DPad() {
   const down = (e) => { e.preventDefault(); active.current = true; handle(e); try { ref.current.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } };
   const up = (e) => { e.preventDefault(); active.current = false; setKnob([0, 0]); apply(stickState(0, 0, 1)); };
   return (
-    <div ref={ref} className="dpad" data-testid="touch-dpad" onPointerDown={down} onPointerMove={(e) => active.current && handle(e)} onPointerUp={up} onPointerCancel={up}>
+    <div ref={ref} className={`dpad ${knob[0] || knob[1] ? 'on' : ''}`} data-testid="touch-dpad" onPointerDown={down} onPointerMove={(e) => active.current && handle(e)} onPointerUp={up} onPointerCancel={up}>
       <span className="dp u" /><span className="dp d" /><span className="dp l" /><span className="dp r" />
       <span className="knob" data-testid="touch-dpad-knob" style={{ transform: `translate(calc(-50% + ${knob[0]}px), calc(-50% + ${knob[1]}px))` }} />
     </div>
@@ -63,26 +79,40 @@ function Btn({ name, label, className }) {
 
 function TouchControls() {
   const [show, setShow] = useState(false);
-  const [bar, setBar] = useState(130);
   const [lefty, setLefty] = useState(() => localStorage.getItem('dhish_lefty') === '1');
   const swap = (e) => { e.preventDefault(); const v = !lefty; setLefty(v); localStorage.setItem('dhish_lefty', v ? '1' : '0'); };
   useEffect(() => {
-    const f = (v) => setShow(v && isTouch()); const l = (d) => setBar(d.bar);
-    bus.on('gameplay', f); bus.on('layout', l);
-    return () => { bus.off('gameplay', f); bus.off('layout', l); };
+    const f = (v) => setShow(v && isTouch());
+    bus.on('gameplay', f);
+    return () => { bus.off('gameplay', f); };
   }, []);
   if (!show) return null;
-  const pad = Math.max(96, Math.min(150, bar - 12));
-  const btn = Math.max(64, Math.min(88, bar - 20));
-  const style = { '--bar': `${bar}px`, '--pad': `${pad}px`, '--btn': `${btn}px` };
   return (
-    <div className={`touch ${lefty ? 'lefty' : ''}`} data-testid="touch-controls" style={style}>
+    <div className={`touch ${lefty ? 'lefty' : ''}`} data-testid="touch-controls">
       <button type="button" className="swap" data-testid="touch-swap-hands-button" onPointerUp={swap} aria-label="Swap controls for left or right hand">
         {lefty ? 'LEFTY' : 'RIGHTY'}<br />SWAP
       </button>
       <DPad />
       <div className="tbtns"><Btn name="jump" label="JUMP" className="jump" /><Btn name="fire" label="FIRE" className="fire" /></div>
     </div>
+  );
+}
+
+function FullscreenButton() {
+  const [show, setShow] = useState(false); const [hint, setHint] = useState(false);
+  useEffect(() => { const f = (v) => { setShow(v); if (!v) setHint(false); }; bus.on('title', f); return () => bus.off('title', f); }, []);
+  if (!show || document.fullscreenElement) return null;
+  const canFs = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
+  const go = async (e) => {
+    e.stopPropagation();
+    if (!canFs) { setHint((h) => !h); return; }
+    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (window.screen.orientation && window.screen.orientation.lock) await window.screen.orientation.lock('landscape').catch(() => {}); } catch (_) { setHint(true); }
+  };
+  return (
+    <>
+      <button type="button" className="fs" data-testid="fullscreen-button" onPointerUp={go}>FULLSCREEN</button>
+      {hint && <div className="fs-hint" data-testid="fullscreen-ios-hint">Tap Share, then "Add to Home Screen" to play fullscreen.</div>}
+    </>
   );
 }
 
@@ -111,10 +141,12 @@ function RotateOverlay() {
 export default function App() {
   const ref = useRef(null);
   useGame(ref);
+  useNoGestures();
   return (
     <div className="shell" data-testid="game-shell">
       <div ref={ref} id="game-root" data-testid="game-canvas-container" />
       <TouchControls />
+      <FullscreenButton />
       <RotateOverlay />
     </div>
   );

@@ -49,7 +49,8 @@ function train() {
 
 function mill() {
   const STEP = 58; const ROWS = 17; const WALL = 12;
-  const floorY = 60 + ROWS * STEP + 140; const height = floorY + 20;
+  const climb = Array.from({ length: ROWS }, (_, r) => (r % 6 === 5 ? 96 : STEP)).reduce((a, b) => a + b, 0) + 96;
+  const floorY = 16 + 24 + 48 + climb; const height = floorY + 20; // HUD + padding + exit door
   const solids = [{ x: 0, y: 0, w: WALL, h: height, kind: 'wall' }, { x: W2 - WALL, y: 0, w: WALL, h: height, kind: 'wall' },
     { x: WALL, y: floorY, w: W2 - WALL * 2, h: 20, kind: 'floor' }];
   const ladders = []; const pickups = []; const checkpoints = [{ x: 240, y: floorY }]; const vents = []; const crateGoons = []; const rows = [];

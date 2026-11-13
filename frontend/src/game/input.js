@@ -43,7 +43,7 @@ export function snapshot() {
   // up = aim up (K key or touch d-pad up); climb = W / ArrowUp / touch up
   return {
     left: held('left'), right: held('right'), up: held('aim') || touch.up === true, down: held('down'),
-    jump: held('jump'), fire: held('fire'), climb: held('jump') || (touch.up === true && !held('fire')),
+    jump: held('jump'), fire: held('fire'), climb: held('jump') || (touch.climb === true && !held('fire')), run: touch.diag === true,
   };
 }
 

@@ -19,7 +19,7 @@ export const STORY = [
   'Seth Kaalidas. Forty years of crime.\n\nOne last meeting.',
 ];
 
-export const state = { score: 0, lives: 3, level: 0, levelStartScore: 0, bossHP: null, bossPhaseHP: null };
+export const state = { score: 0, lives: 3, level: 0, levelStartScore: 0, bossHP: null, bossPhaseHP: null, runTime: 0, fullRun: false };
 export const bus = new Phaser.Events.EventEmitter();
 
 export const getHi = () => parseInt(localStorage.getItem('dhishkyaon_hi') || '0', 10);
@@ -38,9 +38,16 @@ export function title(scene, x, y, s, size = 40, color = C.marigold, stroke = C.
   }).setOrigin(0.5);
 }
 
-export function newGame() {
-  Object.assign(state, { score: 0, lives: 3, level: 0, levelStartScore: 0, bossHP: null, bossPhaseHP: null });
+export function newGame(fullRun = false) {
+  Object.assign(state, { score: 0, lives: 3, level: 0, levelStartScore: 0, bossHP: null, bossPhaseHP: null, runTime: 0, fullRun });
 }
+
+export const fmtTime = (t) => {
+  const cs = Math.floor(t * 100); const m = Math.floor(cs / 6000); const sec = Math.floor((cs % 6000) / 100);
+  return `${m}:${String(sec).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`;
+};
+export const getBestTime = () => parseFloat(localStorage.getItem('dhishkyaon_best_time') || '0');
+export const saveBestTime = (t) => { const b = getBestTime(); if (!b || t < b) { localStorage.setItem('dhishkyaon_best_time', String(t)); return true; } return false; };
 
 // Generic keyboard/touch menu: items = [{label, cb}]
 export function menu(scene, items, x, y, gap = 16, align = 0) {

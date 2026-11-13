@@ -268,6 +268,7 @@ export default class Level extends Phaser.Scene {
   update(_t, dms) {
     const dt = Math.min(dms / 1000, 1 / 30);
     if (this.frozen) return;
+    if (!this.demo && !this.cleared) state.runTime += Math.min(dms / 1000, 0.1);
     let E = this.edges.poll();
     let I = snapshot();
     if (this.demo) { I = this.ai(dt); E = { jump: I.jump && !this.aiPrev }; this.aiPrev = I.jump; }

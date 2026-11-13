@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { txt, title, menu, C, N, state, pad, getHi, saveHi, STORY, newGame, isTouch } from '../config';
+import { txt, title, menu, C, N, state, pad, getHi, saveHi, STORY, newGame, isTouch, fmtTime, getBestTime, saveBestTime } from '../config';
 import { Edges } from '../input';
 import { savePoster } from '../poster';
 import { sfx, playMusic, stopMusic, toggleMute, isMuted } from '../audio';
@@ -101,7 +101,13 @@ export class End extends Phaser.Scene {
     txt(this, 22, 134, pad(state.score), 16, C.red, { stroke: C.black, strokeThickness: 3 });
     txt(this, 22, 164, 'HIGH SCORE', 8, C.black, s);
     txt(this, 22, 178, pad(getHi()), 8, C.red, s);
-    this.m = menu(this, [{ label: 'PLAY AGAIN', cb: () => { newGame(); this.scene.start('Story', { i: 0 }); } }, { label: 'SHARE SCORE', cb: () => this.share() }, { label: 'SAVE POSTER', cb: () => this.poster() }], 458, 126, 20, 1);
+    const newBest = state.fullRun && !this.debug && saveBestTime(state.runTime);
+    const best = getBestTime();
+    txt(this, 22, 200, 'RUN TIME', 8, C.black, s);
+    txt(this, 22, 212, fmtTime(state.runTime), 10, C.red, s);
+    txt(this, 22, 232, newBest ? 'NEW BEST TIME!' : 'BEST TIME', 8, newBest ? C.red : C.black, s);
+    txt(this, 22, 244, best ? fmtTime(best) : '--:--.--', 8, C.red, s);
+    this.m = menu(this, [{ label: 'PLAY AGAIN', cb: () => { newGame(true); this.scene.start('Story', { i: 0 }); } }, { label: 'SHARE SCORE', cb: () => this.share() }, { label: 'SAVE POSTER', cb: () => this.poster() }], 458, 126, 20, 1);
     this.m.texts.forEach((t) => t.setBackgroundColor(C.black));
     txt(this, 240, 264, 'Made with Emergent', 8, C.black, { stroke: C.paper, strokeThickness: 2 }).setOrigin(0.5);
     this.toast = txt(this, 458, 192, '', 8, C.black, { backgroundColor: C.marigold, padding: { x: 3, y: 3 } }).setOrigin(1, 0.5).setVisible(false);
@@ -119,7 +125,7 @@ export class End extends Phaser.Scene {
   }
   async poster() {
     if (this.busy) return; this.busy = true;
-    try { const r = await savePoster(this, state.score, getHi()); if (r === 'saved') this.showToast('POSTER SAVED!'); else if (r === 'shared') this.showToast('SHARED!'); } finally { this.busy = false; }
+    try { const r = await savePoster(this, state.score, getHi(), fmtTime(state.runTime)); if (r === 'saved') this.showToast('POSTER SAVED!'); else if (r === 'shared') this.showToast('SHARED!'); } finally { this.busy = false; }
   }
   showToast(s) { this.toast.setText(s).setVisible(true); this.time.delayedCall(1600, () => this.toast.setVisible(false)); }
   update() {

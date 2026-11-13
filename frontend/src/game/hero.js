@@ -45,7 +45,7 @@ export class Hero {
 
     const crouch = I.down && this.onGround;
     this.h = crouch ? 22 : 44;
-    const aimLock = I.up && this.onGround;
+    const aimLock = I.up && this.onGround && !I.run;
     let dir = 0;
     if (I.left) dir -= 1;
     if (I.right) dir += 1;
@@ -114,7 +114,7 @@ export class Hero {
     if (!this.onGround) {
       if (this.vy < -60) this.play('rise', 'jump_01_rise'); else if (this.vy < 60) this.play('tuck', 'jump_02_tuck'); else this.play('fall', 'jump_03_fall');
     } else if (crouch) this.play(shooting ? 'cshoot' : 'crouch', shooting ? 'crouch_shoot' : 'crouch');
-    else if (I.up) this.play(I.left || I.right ? 'diag' : 'up', I.left || I.right ? 'shoot_diag' : 'shoot_up');
+    else if (I.up && !(I.run && this.vx !== 0)) this.play(I.left || I.right ? 'diag' : 'up', I.left || I.right ? 'shoot_diag' : 'shoot_up');
     else if (this.vx !== 0) { if (shooting) this.play('runshoot', 'h_runshoot', true); else this.play('run', 'h_run', true); }
     else if (this.punchT > 0.074) this.play('windup', 'shoot_01_windup');
     else if (this.punchT > 0 || shooting) this.play('punch', 'shoot_02_punch');

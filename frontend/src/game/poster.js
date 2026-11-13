@@ -6,7 +6,7 @@ function crisp(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
   ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
 }
 
-function poster(scene, score, hi) {
+function poster(scene, score, hi, time) {
   const W = 1080; const H = 1350;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -32,18 +32,18 @@ function poster(scene, score, hi) {
   x.font = '30px "Press Start 2P"'; x.fillStyle = C.paper; x.fillText('I BEAT SETH KAALIDAS WITH', W / 2, 1160);
   x.font = '64px "Press Start 2P"'; x.fillStyle = C.marigold; x.fillText(`${pad(score)} PTS`, W / 2, 1230);
   x.font = '22px "Press Start 2P"'; x.fillStyle = C.black;
-  x.fillText(`HIGH SCORE ${pad(hi)}`, W / 2, 1310);
+  x.fillText(`TIME ${time}   HIGH SCORE ${pad(hi)}`, W / 2, 1310);
   x.font = '18px "Press Start 2P"'; x.fillText('Made with Emergent', W / 2, 1338);
   return c;
 }
 
-export async function savePoster(scene, score, hi) {
-  const c = poster(scene, score, hi);
+export async function savePoster(scene, score, hi, time) {
+  const c = poster(scene, score, hi, time);
   const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
   const file = new File([blob], `dhishkyaon-${score}.png`, { type: 'image/png' });
   const touch = window.matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'DHISHKYAON!', text: `I scored ${score} in DHISHKYAON!` }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+    try { await navigator.share({ files: [file], title: 'DHISHKYAON!', text: `I scored ${score} in DHISHKYAON! in ${time}` }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
   }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a'); a.href = url; a.download = file.name;

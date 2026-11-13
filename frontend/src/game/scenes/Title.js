@@ -34,7 +34,7 @@ export class Title extends Phaser.Scene {
 
   play() {
     if (this.leaving) return; this.leaving = true;
-    sfx.select(); newGame(); stopMusic();
+    sfx.select(); newGame(true); stopMusic();
     this.cameras.main.fadeOut(250, 22, 17, 15);
     this.time.delayedCall(260, () => this.scene.start('Story', { i: 0 }));
   }

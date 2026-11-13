@@ -16,22 +16,38 @@ function useGame(ref) {
   }, [ref]);
 }
 
+// Analog stick read as 8 equal 45° zones, 15% dead zone, >30% horizontal always moves
+const STICK_KEYS = ['left', 'right', 'up', 'down', 'diag', 'climb'];
+function stickState(dx, dy, r) {
+  const out = Object.fromEntries(STICK_KEYS.map((k) => [k, false]));
+  if (Math.hypot(dx, dy) < r * 0.15) return out;
+  const s = Math.round((((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360) / 45) % 8;
+  const horiz = [0, 1, 3, 4, 5, 7].includes(s) || Math.abs(dx) > r * 0.3;
+  out.left = horiz && dx < 0; out.right = horiz && dx > 0;
+  out.up = [5, 6, 7].includes(s);
+  out.down = s === 2 && !horiz;
+  out.diag = out.up && horiz;
+  out.climb = s === 6 && !horiz;
+  return out;
+}
+
 function DPad() {
-  const ref = useRef(null);
-  const set = (l, r, u, d) => { setTouch('left', l); setTouch('right', r); setTouch('up', u); setTouch('down', d); };
+  const ref = useRef(null); const active = useRef(false);
+  const [knob, setKnob] = useState([0, 0]);
+  const apply = (st) => STICK_KEYS.forEach((k) => setTouch(k, st[k]));
   const handle = (e) => {
-    const b = ref.current.getBoundingClientRect();
-    const dx = e.clientX - (b.left + b.width / 2); const dy = e.clientY - (b.top + b.height / 2);
-    if (Math.hypot(dx, dy) < 12) { set(false, false, false, false); return; }
-    const a = Math.atan2(dy, dx) * 180 / Math.PI;
-    const s = Math.round(((a + 360) % 360) / 45) % 8;
-    set([3, 4, 5].includes(s), [7, 0, 1].includes(s), [5, 6, 7].includes(s), [1, 2, 3].includes(s));
+    const b = ref.current.getBoundingClientRect(); const r = b.width / 2;
+    const dx = e.clientX - (b.left + r); const dy = e.clientY - (b.top + r);
+    const d = Math.hypot(dx, dy); const k = d > r * 0.6 ? (r * 0.6) / d : 1;
+    setKnob([dx * k, dy * k]);
+    apply(stickState(dx, dy, r));
   };
-  const down = (e) => { e.preventDefault(); handle(e); try { ref.current.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } };
-  const up = (e) => { e.preventDefault(); set(false, false, false, false); };
+  const down = (e) => { e.preventDefault(); active.current = true; handle(e); try { ref.current.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } };
+  const up = (e) => { e.preventDefault(); active.current = false; setKnob([0, 0]); apply(stickState(0, 0, 1)); };
   return (
-    <div ref={ref} className="dpad" data-testid="touch-dpad" onPointerDown={down} onPointerMove={(e) => e.buttons && handle(e)} onPointerUp={up} onPointerCancel={up}>
-      <span className="dp u" /><span className="dp d" /><span className="dp l" /><span className="dp r" /><span className="dp c" />
+    <div ref={ref} className="dpad" data-testid="touch-dpad" onPointerDown={down} onPointerMove={(e) => active.current && handle(e)} onPointerUp={up} onPointerCancel={up}>
+      <span className="dp u" /><span className="dp d" /><span className="dp l" /><span className="dp r" />
+      <span className="knob" data-testid="touch-dpad-knob" style={{ transform: `translate(calc(-50% + ${knob[0]}px), calc(-50% + ${knob[1]}px))` }} />
     </div>
   );
 }
